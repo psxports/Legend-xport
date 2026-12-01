@@ -16,7 +16,7 @@ uint32 sub_80011A98(uint32 size)
     size += 4u;
     balance = r_u32(0x80071674u);
     w_u32(0x80071674u, balance - 8u - size);
-    allocation = mallocPSX(size);
+    allocation = sub_80011808(size);
     w_u32(allocation, size);
     return allocation + 4u;
 }
@@ -70,12 +70,12 @@ uint32 sub_80011808(uint32 size)
 uint32 sub_8004DCAC(void)
 {
     uint32 sector;
-    FUNCTION_MARKER(0x8004DCACu, "SLES_007.30");
-    sector = r_u32(0x800719E0u);
-    w_u32(0x8007159Cu, 0u);
-    w_u32(0x80071814u, 0u);
-    w_u32(0x800717E8u, 0u);
-    w_u32(0x800718FCu, sector);
+    FUNCTION_MARKER(0x8004DCAC, "SLES_007.30");
+    sector = r_u32(0x800719E0);
+    w_u32(0x8007159C, 0);
+    w_u32(0x80071814, 0);
+    w_u32(0x800717E8, 0);
+    w_u32(0x800718FC, sector);
     return sector;
 }
 
@@ -86,27 +86,28 @@ uint32 sub_8004E214(uint32 index)
     uint32 length;
     uint32 base_sector;
     sint32 relative_sector;
-    FUNCTION_MARKER(0x8004E214u, "SLES_007.30");
-    buffer = r_u32(0x8007166Cu);
-    index &= 0xFFFFu;
+    FUNCTION_MARKER(0x8004E214, "SLES_007.30");
+    buffer = r_u32(0x8007166C);
+    index &= 0xFFFF;
     sub_80011AF8(buffer);
-    offset = r_u32(0x800C5D68u + 4u * index);
+    offset = r_u32(0x800C5D68 + 4 * index);
     if ((sint32)offset < 0)
-        offset += 0x7FFu;
-    length = r_u32(0x800C1CFCu + 4u * index);
-    base_sector = r_u32(0x800719E0u);
+        offset += 0x7FF;
+    length = r_u32(0x800C1CFC + 4 * index);
+    base_sector = r_u32(0x800719E0);
     relative_sector = (sint32)offset >> 11;
-    w_u32(0x800718FCu, base_sector + (uint32)relative_sector);
-    if ((length & 0x7FFu) != 0u)
-        length = ((length >> 11) + 1u) << 11;
-    w_u32(0x8007157Cu, length);
+    w_u32(0x800718FC, base_sector + (uint32)relative_sector);
+    if ((length & 0x7FF) != 0)
+        length = ((length >> 11) + 1) << 11;
+    w_u32(0x8007157C, length);
     buffer = sub_80011A98(length);
-    w_u32(0x8007166Cu, buffer);
-    return 1u;
+    w_u32(0x8007166C, buffer);
+    return 1;
 }
 
 uint32 sub_800118BC(uint32 address)
 {
+    FUNCTION_MARKER(0x800118BC, "SLES_007.30");
     uint32 previous;
     uint32 block;
     uint32 next;
@@ -114,7 +115,6 @@ uint32 sub_800118BC(uint32 address)
     uint32 next_units;
     uint32 previous_units;
     uint32 result;
-    FUNCTION_MARKER(0x800118BCu, "SLES_007.30");
     previous = r_u32(0x80071478u);
     block = address - 8u;
     for (;;)
@@ -164,19 +164,16 @@ uint32 sub_800118BC(uint32 address)
 
 uint32 sub_8001257C(const uint8 *occupied, uint32 required)
 {
-    const volatile uint8 *source;
     uint32 start;
     uint32 scan;
     uint32 count;
     uint32 value;
     FUNCTION_MARKER(0x8001257Cu, "SLES_007.30");
-    /* TODO: The scan reads occupied[10]; retain a sufficiently sized caller buffer */
-    source = occupied;
     required &= 0xFFFFu;
     start = 0u;
     for (;;)
     {
-        value = source[(uint16)start];
+        value = occupied[(uint16)start];
         if (value == 0u)
         {
             scan = start;
@@ -186,8 +183,11 @@ uint32 sub_8001257C(const uint8 *occupied, uint32 required)
                 if ((uint16)scan >= 10u)
                     break;
                 ++scan;
-                value = source[(uint16)scan];
                 ++count;
+                /* The original lookahead at ten cannot change the returned count */
+                if ((uint16)scan == 10u)
+                    break;
+                value = occupied[(uint16)scan];
                 if (value != 0u)
                     break;
             }

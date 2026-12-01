@@ -4,6 +4,7 @@
 
 uint32 sub_80022CC0(uint32 position, uint32 velocity, uint32 texture, uint32 frame_count)
 {
+    FUNCTION_MARKER(0x80022CC0, "SLES_007.30");
     uint32 node = sub_80032EF0(), words[4], i, result, x, z;
     if (!node)
         return node;
@@ -37,6 +38,7 @@ uint32 sub_80022CC0(uint32 position, uint32 velocity, uint32 texture, uint32 fra
 
 uint32 sub_80033104(uint32 node)
 {
+    FUNCTION_MARKER(0x80033104, "SLES_007.30");
     uint32 result = r_u16(0x800719D0) & 1;
     if (result)
     {

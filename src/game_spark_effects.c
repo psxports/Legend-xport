@@ -3,6 +3,7 @@
 
 uint32 sub_80029DD4(uint32 position, uint32 vertical_velocity, uint32 period, uint32 scale, uint32 kind, uint32 red, uint32 green, uint32 blue)
 {
+    FUNCTION_MARKER(0x80029DD4, "SLES_007.30");
     uint32 node = sub_80032EF0(), x, y, z, pad, i, offset, random;
     if (!node)
         return 0;
@@ -44,7 +45,8 @@ uint32 sub_80029DD4(uint32 position, uint32 vertical_velocity, uint32 period, ui
 
 uint32 sub_8003AF78(uint32 node)
 {
-    uint32 kind = r_u16(node + 58), first = 270, count = 4, i, j, address, value, result;
+    FUNCTION_MARKER(0x8003AF78, "SLES_007.30");
+    uint32 kind = r_u16(node + 58), first = 270, count = 4, i, j, address, value, result, x, y, z, velocity, red;
     uint32 position[4];
     if (kind == 1)
         first = 274;
@@ -61,9 +63,16 @@ uint32 sub_8003AF78(uint32 node)
             position[j] += (uint32)(sint32)(sint16)r_u16(node + 60 + 8 * i + 2 * j);
         sub_80016B84(draft_local_address(position, sizeof(position)), (uint16)(first + r_u16(node + 44)), r_u16(node + 50), 2, r_u16(node + 52), r_u16(node + 54), r_u16(node + 56));
     }
-    for (i = 0; i < 3; ++i)
-        w_u32(node + 12 + 4 * i, r_u32(node + 12 + 4 * i) + r_u32(node + 28 + 4 * i));
-    for (i = 0; i < 3; ++i)
+    x = r_u32(node + 12) + r_u32(node + 28);
+    y = r_u32(node + 16);
+    velocity = r_u32(node + 32);
+    w_u32(node + 12, x);
+    z = r_u32(node + 20) + r_u32(node + 36);
+    w_u32(node + 16, y + velocity);
+    red = r_u16(node + 52);
+    w_u32(node + 20, z);
+    w_u16(node + 52, red < 5 ? 0 : r_u16(node + 52) - 4);
+    for (i = 1; i < 3; ++i)
     {
         address = node + 52 + 2 * i;
         value = r_u16(address);

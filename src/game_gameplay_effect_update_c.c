@@ -4,18 +4,23 @@
 
 uint32 sub_80036C7C(uint32 node)
 {
-    uint32 tick, result, shade, red, green, blue;
+    FUNCTION_MARKER(0x80036C7C, "SLES_007.30");
+    uint32 tick, limit, remaining, frame, result, shade, red, green, blue;
     sub_800173DC(node + 12, r_u16(node + 28), r_u16(node + 36), r_u16(node + 40), r_u16(node + 38), r_u16(node + 42));
     shade = r_u16(node + 38);
     w_u16(node + 38, shade < 8 ? 0 : shade - 8);
     tick = r_u16(node + 32);
+    limit = r_u16(node + 34);
     w_u16(node + 32, tick + 1);
-    if (tick >= r_u16(node + 34))
+    if (tick >= limit)
     {
+        remaining = r_u16(node + 30);
         w_u16(node + 32, 0);
-        w_u16(node + 30, r_u16(node + 30) - 1);
-        w_u16(node + 28, r_u16(node + 28) + 1);
-        if (!r_u16(node + 30))
+        w_u16(node + 30, remaining - 1);
+        frame = r_u16(node + 28);
+        remaining = r_u16(node + 30);
+        w_u16(node + 28, frame + 1);
+        if (!remaining)
             sub_80032FD0(node);
     }
     result = r_u16(node + 44);

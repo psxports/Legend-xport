@@ -4,8 +4,9 @@
 
 uint32 sub_8002A00C(uint32 position, uint32 yaw, uint32 mode, uint32 variant, uint32 source_collider, uint32 owner, uint32 flags, uint32 collider_flags)
 {
+    FUNCTION_MARKER(0x8002A00C, "SLES_007.30");
     uint16 region[4];
-    uint32 node, mesh, collider, i, result = 45u;
+    uint32 node, mesh, collider, i, words[4], result = 45u;
     region[0] = 0xFFFFu;
     node = sub_80032EF0();
     if (!node)
@@ -13,7 +14,9 @@ uint32 sub_8002A00C(uint32 position, uint32 yaw, uint32 mode, uint32 variant, ui
     w_u32(node + 8u, 45u);
     mesh = sub_8001A3BC();
     for (i = 0; i < 4u; ++i)
-        w_u32(mesh + 8u + i * 4u, r_u32(position + i * 4u));
+        words[i] = r_u32(position + i * 4u);
+    for (i = 0; i < 4u; ++i)
+        w_u32(mesh + 8u + i * 4u, words[i]);
     w_u32(node + 100u, sub_80046324(r_u32(position), r_u32(position + 8u), draft_local_address(region, sizeof(region))));
     w_u16(node + 70u, 500u);
     w_u32(node + 32u, 500u);
@@ -36,7 +39,9 @@ uint32 sub_8002A00C(uint32 position, uint32 yaw, uint32 mode, uint32 variant, ui
     w_u32(collider + 124u, owner);
     w_u32(node + 12u, mesh);
     for (i = 0; i < 4u; ++i)
-        w_u32(node + 76u + i * 4u, r_u32(position + i * 4u));
+        words[i] = r_u32(position + i * 4u);
+    for (i = 0; i < 4u; ++i)
+        w_u32(node + 76u + i * 4u, words[i]);
     w_u16(node + 94u, yaw);
     w_u16(node + 96u, 0);
     w_u16(node + 92u, 0);

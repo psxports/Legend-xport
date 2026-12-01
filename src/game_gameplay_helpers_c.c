@@ -4,6 +4,7 @@
 
 uint32 sub_80022F08(uint32 position, uint32 velocity, uint32 size1, uint32 size2, uint32 type)
 {
+    FUNCTION_MARKER(0x80022F08, "SLES_007.30");
     uint32 item = sub_80032EF0(), words[4], i;
     if (!item)
         return 1;
@@ -24,39 +25,42 @@ uint32 sub_80022F08(uint32 position, uint32 velocity, uint32 size1, uint32 size2
 
 uint32 sub_8005915C(uint32 actor, uint32 state)
 {
-    uint32 descriptor = r_u32(actor + 36u) + 2u * (uint16)(2u * state);
-    w_u16(actor + 214u, state);
-    w_u16(actor + 216u, r_u16(descriptor));
-    return sub_80057A14(actor + 80u, r_u16(descriptor + 2u));
+    FUNCTION_MARKER(0x8005915C, "SLES_007.30");
+    uint32 descriptor = r_u32(actor + 36) + 2 * (uint16)(2 * state);
+    w_u16(actor + 214, state);
+    w_u16(actor + 216, r_u16(descriptor));
+    return sub_80057A14(actor + 80, r_u16(descriptor + 2));
 }
 
 uint32 sub_800598CC(uint32 actor)
 {
-    uint32 table = r_u32(actor + 40u);
-    uint32 count = (r_u16(table) & 128u) ? 6u : 4u;
-    uint32 choice, result = r_u16(actor + 232u) < 150u;
+    FUNCTION_MARKER(0x800598CC, "SLES_007.30");
+    uint32 table = r_u32(actor + 40);
+    uint32 count = (r_u16(table) & 128) ? 6 : 4;
+    uint32 choice, result = r_u16(actor + 232) < 150;
     if (!result)
-        choice = r_u16(table + 8u);
+        choice = r_u16(table + 8);
     else
     {
-        choice = (uint16)(count * (sub_80011B8C() & 127u)) / 127u;
+        choice = count * (sub_80011B8C() & 127) / 127;
         if (choice >= count)
-            choice = count - 1u;
+            choice = count - 1;
         result = choice;
-        if (choice == r_u16(actor + 230u))
+        if (choice == r_u16(actor + 230))
         {
             result = ++choice;
             if (choice == count)
                 choice = 0;
         }
     }
-    w_u16(actor + 230u, choice);
+    w_u16(actor + 230, choice);
     return result;
 }
 
 uint32 sub_800599B4(uint32 actor)
 {
+    FUNCTION_MARKER(0x800599B4, "SLES_007.30");
     sub_8005915C(actor, 0);
-    w_u16(actor + 220u, (sub_80011B8C() & 127u) + 16u);
+    w_u16(actor + 220, (sub_80011B8C() & 127) + 16);
     return sub_800598CC(actor);
 }

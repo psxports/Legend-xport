@@ -12,6 +12,7 @@ static uint32 billboard_project(void)
 
 uint32 sub_800173DC(uint32 position, uint32 texture, uint32 scale_shift, uint32 blend, uint32 shade, uint32 flip)
 {
+    FUNCTION_MARKER(0x800173DCu, "SLES_007.30");
     uint32 metadata, packet, x, width, height, depth, ot;
     uint32 shift = scale_shift & 31u;
     w_u32(0x1F800030u, r_u32(position + 8u) - r_u32(0x800BBFCCu));

@@ -3,6 +3,7 @@
 
 uint32 sub_8004A184(void)
 {
+    FUNCTION_MARKER(0x8004A184, "SLES_007.30");
     sub_800456A8(22, 700);
     w_u16(0x800AED2C, 31);
     w_u16(0x800AED2E, 31);
@@ -23,6 +24,7 @@ uint32 sub_8004A184(void)
 
 uint32 sub_8004A268(void)
 {
+    FUNCTION_MARKER(0x8004A268, "SLES_007.30");
     sub_800456A8(23, 450);
     w_u16(0x800AED54, 38);
     w_u16(0x800AED4C, 36);
@@ -40,6 +42,7 @@ uint32 sub_8004A268(void)
 
 uint32 sub_8004A328(void)
 {
+    FUNCTION_MARKER(0x8004A328, "SLES_007.30");
     sub_800456A8(25, 500);
     w_u16(0x800AED8C, 36);
     w_u16(0x800AED8E, 36);
@@ -60,6 +63,7 @@ uint32 sub_8004A328(void)
 
 uint32 sub_8004A400(void)
 {
+    FUNCTION_MARKER(0x8004A400, "SLES_007.30");
     sub_800456A8(24, 500);
     w_u16(0x800AED6E, 6);
     w_u16(0x800AED70, 6);
@@ -82,6 +86,7 @@ uint32 sub_8004A400(void)
 
 uint32 sub_8004A828(void)
 {
+    FUNCTION_MARKER(0x8004A828, "SLES_007.30");
     sub_800456A8(26, 700);
     w_u16(0x800AEDAE, 6);
     w_u16(0x800AEDB0, 6);
@@ -98,6 +103,7 @@ uint32 sub_8004A828(void)
 
 uint32 sub_8004A8E4(void)
 {
+    FUNCTION_MARKER(0x8004A8E4, "SLES_007.30");
     sub_800456A8(27, 600);
     w_u16(0x800AEDCE, 6);
     w_u16(0x800AEDD0, 6);
@@ -331,6 +337,7 @@ uint32 legend_stage21_begin(void)
 
 uint32 sub_8002AC70(void)
 {
+    FUNCTION_MARKER(0x8002AC70, "SLES_007.30");
     uint32 node = sub_80032EF0();
     if (node)
     {
@@ -344,6 +351,7 @@ uint32 sub_8002AC70(void)
 
 uint32 sub_8002B06C(uint32 first, uint32 last)
 {
+    FUNCTION_MARKER(0x8002B06C, "SLES_007.30");
     uint32 node = sub_80032EF0(), result = 60;
     if (node)
     {
@@ -358,6 +366,7 @@ uint32 sub_8002B06C(uint32 first, uint32 last)
 
 uint32 sub_8002B0D0(uint32 first, uint32 last)
 {
+    FUNCTION_MARKER(0x8002B0D0, "SLES_007.30");
     uint32 node = sub_80032EF0(), result = 62;
     if (node)
     {
@@ -372,6 +381,7 @@ uint32 sub_8002B0D0(uint32 first, uint32 last)
 
 uint32 sub_8003008C(void)
 {
+    FUNCTION_MARKER(0x8003008C, "SLES_007.30");
     uint32 buffer = sub_80011A98(2560), node, i;
     w_u32(0x80071530, buffer);
     for (i = 0; i < 64; ++i)
@@ -395,6 +405,7 @@ uint32 sub_8003008C(void)
 
 void sub_800369DC(uint32 node)
 {
+    FUNCTION_MARKER(0x800369DC, "SLES_007.30");
     uint32 region = r_u16(0x800BC0CC), kind, timer, channel;
     if (region == 0xFFFF)
         return;
@@ -415,11 +426,13 @@ void sub_800369DC(uint32 node)
 
 uint32 sub_8003D688(uint32 node)
 {
+    FUNCTION_MARKER(0x8003D688, "SLES_007.30");
     return sub_8003D538(node + 12, 0x800687A4);
 }
 
 void sub_8003EA78(uint32 node)
 {
+    FUNCTION_MARKER(0x8003EA78, "SLES_007.30");
     uint32 region = r_u16(0x800BC0CC), kind, timer, table, player, heading;
     uint32 position[4], distances[8], address, proximity;
     if (region == 0xFFFF)

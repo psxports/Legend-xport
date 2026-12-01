@@ -43,6 +43,8 @@ static void enemy_vector_copy(uint32 destination, uint32 source)
 
 uint32 sub_80041528(uint32 node)
 {
+    FUNCTION_MARKER(0x80041528, "SLES_007.30");
+
     struct
     {
         uint32 position[4];
@@ -54,15 +56,17 @@ uint32 sub_80041528(uint32 node)
     uint32 record = draft_local_address(&proximity, sizeof(proximity));
     uint32 actor = node + 12, mesh = r_u32(r_u32(actor));
     uint32 table, collision, state, kind, value, target, damage, hit_player, random, flags;
-    uint32 speed, index, old_rotation[2], child, countdown, mask, result;
-    sint32 turn, distance, frame, limit, height;
+    uint32 speed, index, old_rotation[2], child, countdown, mask, result, vector[3];
+    sint32 turn, distance, frame, limit, height, selected_player;
     uint16 shadow = 1, ground_effect = 1, landing_effect = 1;
     uint8 region_update = 1, obstacle_update = 1, hit_tests = 0;
     uint8 gravity_update = 1, proximity_update = 1, alternate_gravity = 0, preserve_rotation = 0;
 
+    table = r_u32(node + 52);
     w_u16(node + 240, 0);
+    flags = r_u16(table);
     w_u16(0x800716C0, r_u16(node + 226));
-    w_u16(0x80071794, r_u16(r_u32(node + 52)));
+    w_u16(0x80071794, flags);
     sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
     sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
     if (r_u16(r_u32(node + 20) + 28))
@@ -103,8 +107,9 @@ uint32 sub_80041528(uint32 node)
                 if (!(r_u16(0x80071794) & 0x80))
                 {
                     target = 0x800AFFC0 + 288 * hit_player;
+                    value = r_u16(node + 234);
                     w_u16(target + 2, 45);
-                    w_u16(target, r_u16(node + 234));
+                    w_u16(target, value);
                     w_u16(target + 4, r_u16(node + 236));
                     w_u16(target + 6, r_u16(node + 238));
                 }
@@ -119,9 +124,11 @@ uint32 sub_80041528(uint32 node)
                 if ((r_u16(0x80071794) & 0x80) || (sub_80040A50(mesh), (r_u16(0x80071794) & 0x80)))
                 {
                     w_u32(r_u32(node + 24) + 132, r_u32(r_u32(node + 24) + 132) & (0x7FFF));
+                    collision = r_u32(node + 24);
                     w_u16(node + 90, 1);
+                    value = r_u16(collision + 138);
                     w_u16(0x800717C4, 60);
-                    w_u16(0x80071A34, r_u16(r_u32(node + 24) + 138));
+                    w_u16(0x80071A34, value);
                     sub_80013F80();
                 }
                 if ((r_u16(0x80071794) & 4) && (sub_80011B8C() & 127) >= 64)
@@ -200,29 +207,33 @@ uint32 sub_80041528(uint32 node)
     }
     if (r_u16(node + 90))
         w_u32(node + 80, r_s32(node + 80) < 8 ? 0 : r_u32(node + 80) - 8);
+    collision = r_u32(node + 24);
     w_u32(node + 68, 0);
     w_u16(node + 230, 3);
-    w_u16(r_u32(node + 24) + 144, 0);
+    w_u16(collision + 144, 0);
     sub_80051F74(mesh + 8, record);
     sub_800591A4(actor, record);
     sub_8003FDCC(actor, mesh);
     child = r_u32(node + 16);
     if (child)
     {
-        kind = r_u16(node + 226);
         if (r_u16(node + 234) == 2)
         {
             w_u32(child + 68, 0);
+            kind = r_u16(node + 226);
             if (kind >= 9 && kind < 13)
-                w_u32(child + 68, 1);
+                w_u32(r_u32(node + 16) + 68, 1);
             else if (kind == 35)
-                w_u32(child + 68, 2);
+                w_u32(r_u32(node + 16) + 68, 2);
         }
         if (r_u16(node + 234) == 20)
         {
             w_u32(r_u32(node + 16) + 68, 2);
+            kind = r_u16(node + 226);
             if (kind >= 9 && kind < 13)
                 w_u32(r_u32(node + 16) + 68, 1);
+            else if (kind == 35)
+                w_u32(r_u32(node + 16) + 68, 2);
             else if (kind == 39)
                 w_u32(r_u32(node + 16) + 68, 0);
         }
@@ -232,10 +243,13 @@ uint32 sub_80041528(uint32 node)
         w_u16(node + 228, 7);
     if (r_u16(0x80071794) & 0x80)
     {
+        value = r_u16(node + 236);
         w_u8(0x800716CC, r_u8(node + 234));
-        w_u16(0x800715E0, r_u16(node + 236));
-        w_u8(0x80071760, r_u8(0x80071760) | (1));
-        w_u16(0x800716B8, r_u16(node + 238));
+        flags = r_u8(0x80071760);
+        w_u16(0x800715E0, value);
+        value = r_u16(node + 238);
+        w_u8(0x80071760, flags | 1);
+        w_u16(0x800716B8, value);
     }
     state = r_u16(node + 228);
     switch (state)
@@ -260,7 +274,12 @@ uint32 sub_80041528(uint32 node)
                 }
                 if (r_u16(0x80071794) & 0x400)
                 {
-                    enemy_vector_copy(node + 32, 0x800AF6D0);
+                    vector[0] = r_u32(0x800AF6D0);
+                    vector[1] = r_u32(0x800AF6D4);
+                    vector[2] = r_u32(0x800AF6D8);
+                    w_u32(node + 32, vector[0]);
+                    w_u32(node + 36, vector[1]);
+                    w_u32(node + 40, vector[2]);
                     w_u32(node + 84, -2000);
                     value = 35;
                     goto change_state;
@@ -301,10 +320,13 @@ uint32 sub_80041528(uint32 node)
             sub_80041160(actor);
             sub_80059288(actor, record, 1);
             w_u16(node + 60, 0);
+            value = r_u16(mesh + 26);
+            table = r_u32(node + 52);
             w_u16(node + 64, 0);
-            w_u16(node + 62, r_u16(mesh + 26));
-            w_u32(node + 68, r_s16(r_u32(node + 52) + 4));
-            if (proximity.distance[r_s16(0x800718CC)] < r_s16(r_u32(node + 52) + 6))
+            w_u16(node + 62, value);
+            selected_player = r_s16(0x800718CC);
+            w_u32(node + 68, r_s16(table + 4));
+            if (proximity.distance[selected_player] < r_s16(r_u32(node + 52) + 6))
                 goto slow_idle;
             break;
         case 2:
@@ -314,11 +336,18 @@ uint32 sub_80041528(uint32 node)
                 goto idle_clear;
             break;
         case 3:
+            target = r_u32(node + 56);
             w_u16(node + 90, 0);
-            w_u16(mesh + 26, (r_u16(r_u32(node + 56) + 18) + 2048) & 4095);
+            w_u16(mesh + 26, (r_u16(target + 18) + 2048) & 4095);
             proximity_update = 0;
             sub_80051208(r_u8(r_u32(node + 56) + 240) - 1);
-            enemy_vector_copy(mesh + 8, 0x1F800028);
+            vector[0] = r_u32(0x1F800028);
+            vector[1] = r_u32(0x1F80002C);
+            vector[2] = r_u32(0x1F800030);
+            w_u32(mesh + 8, vector[0]);
+            w_u32(mesh + 12, vector[1]);
+            w_u32(mesh + 16, vector[2]);
+            w_u32(mesh + 20, r_u32(0x1F800034));
             w_u32(mesh + 12, r_u32(mesh + 12) - (128));
             obstacle_update = region_update = gravity_update = 0;
             countdown = r_u16(node + 254);
@@ -335,13 +364,18 @@ uint32 sub_80041528(uint32 node)
             }
             break;
         case 4:
+            target = r_u32(node + 56);
             w_u16(node + 90, 1);
-            w_u32(mesh + 24, r_u32(r_u32(node + 56) + 16));
-            w_u32(mesh + 28, r_u32(r_u32(node + 56) + 20));
-            target = r_u32(r_u32(r_u32(node + 56) + 52));
+            vector[0] = r_u32(target + 16);
+            vector[1] = r_u32(target + 20);
+            w_u32(mesh + 24, vector[0]);
+            w_u32(mesh + 28, vector[1]);
             w_u16(0x1F800020, 0);
-            w_u16(0x1F800022, r_u16(target + 170) + 1700);
+            target = r_u32(r_u32(r_u32(node + 56) + 52));
+            value = r_u16(target + 170);
             w_u16(0x1F800024, 800);
+            w_u16(0x1F800022, value + 1700);
+            target = r_u32(r_u32(r_u32(node + 56) + 52));
             sub_8005CDD8(target + 32, 0x1F800020, 0x1F800028);
             target = r_u32(r_u32(r_u32(node + 56) + 52));
             enemy_vector_copy(mesh + 8, target + 8);
@@ -399,9 +433,16 @@ uint32 sub_80041528(uint32 node)
             limit = state == 8 ? 43 : state == 9 ? 44 : 31;
             if (frame >= (state == 28 ? 3 : 7) && frame < limit)
             {
-                w_u16(node + 60, (w_u16(node + 64, 0), r_u16(node + 64)));
-                w_u16(node + 62, (r_u16(mesh + 26) - (state == 8 ? 0 : 2048)) & 4095);
-                w_u32(node + 68, state == 9 && r_u16(node + 226) == 38 ? 80 : 100);
+                w_u16(node + 60, 0);
+                w_u16(node + 64, 0);
+                value = r_u16(mesh + 26);
+                if (state == 9)
+                    kind = r_u16(node + 226);
+                if (state == 8 || state == 28)
+                    w_u32(node + 68, 100);
+                w_u16(node + 62, (value - (state == 8 ? 0 : 2048)) & 4095);
+                if (state == 9)
+                    w_u32(node + 68, kind == 38 ? 80 : 100);
             }
             if (frame == limit)
             {
@@ -415,18 +456,24 @@ uint32 sub_80041528(uint32 node)
             {
                 target = r_u32(node + 28);
                 w_u32(target + 20, 0);
+                target = r_u32(node + 28);
                 w_u32(target + 132, 32770);
-                w_u16(target + 136, r_u16(mesh + 26) + 2048);
+                value = r_u16(mesh + 26);
+                target = r_u32(node + 28);
+                w_u16(target + 136, value + 2048);
+                target = r_u32(node + 28);
                 w_u16(target + 138, 0xFFFF);
+                target = r_u32(node + 28);
                 w_u16(target + 148, 80);
-                sub_80047534(target, r_u32(r_u32(actor)) + 336, 0);
+                sub_80047534(r_u32(node + 28), r_u32(r_u32(actor)) + 336, 0);
                 sub_80047534(r_u32(node + 28), r_u32(r_u32(actor)) + 504, 0);
                 sub_800475A8(r_u32(node + 28));
             }
             if (r_u8(node + 112))
             {
+                value = r_u16(node + 236);
                 (w_u16(node + 232, r_u16(node + 232) + 1u), r_u16(node + 232));
-                if (!r_u16(node + 236))
+                if (!value)
                     goto dying;
                 if (r_u16(node + 232) >= 11)
                 {
@@ -449,11 +496,12 @@ uint32 sub_80041528(uint32 node)
                 obstacle_update = 0;
             if (r_u16(node + 234) == 25)
             {
+                countdown = r_u16(node + 108);
                 if (state == 10)
                     w_u16(node + 230, 0);
                 if (state == 10)
                     w_u16(0x80071810, 0);
-                if ((uint32)(r_u16(node + 108) - (state == 10 ? 101 : 161)) >= (state == 10 ? 149u : 89u))
+                if ((uint32)(countdown - (state == 10 ? 101 : 161)) >= (state == 10 ? 149u : 89u))
                 {
                     sub_80013B64(1, 0, 0, 0);
                     w_u16(0x800717F8, 6);
@@ -471,22 +519,30 @@ uint32 sub_80041528(uint32 node)
                     {
                         sub_80013B64(1, 0, 0, 0);
                         w_u16(0x800717F8, 6);
-                        w_u16(0x8007156C, (w_u16(0x8007158C, 128), r_u16(0x8007158C)));
+                        w_u16(0x8007156C, 128);
                         if (state == 16)
                             w_u16(0x8007155C, 128);
+                        w_u16(0x8007158C, 128);
                         w_u16(0x80071A50, 64);
                     }
                     if (state == 10 && !(r_u16(0x800719D0) & 7))
                     {
-                        w_u32(0x1F800028, (w_u32(0x1F800030, 0), r_u32(0x1F800030)));
                         w_u32(0x1F80002C, -120);
+                        w_u32(0x1F800028, 0);
+                        w_u32(0x1F800030, 0);
                         sub_80022DD4(mesh + 8, 0x1F800028, 6, 6, 0, 128, 0);
                     }
                 }
                 if (state == 10 && r_u16(node + 108) == 105)
                 {
                     w_u16(0x800717FC, 2);
-                    enemy_vector_copy(0x800AFEB0, mesh + 8);
+                    vector[0] = r_u32(mesh + 8);
+                    vector[1] = r_u32(mesh + 12);
+                    vector[2] = r_u32(mesh + 16);
+                    w_u32(0x800AFEB0, vector[0]);
+                    w_u32(0x800AFEB4, vector[1]);
+                    w_u32(0x800AFEB8, vector[2]);
+                    w_u32(0x800AFEBC, r_u32(mesh + 20));
                 }
             }
             if (state == 16)
@@ -504,8 +560,10 @@ uint32 sub_80041528(uint32 node)
                         sub_80040314(actor);
                         goto remove_item;
                     }
+                    w_u16(node + 226, 39);
+                    w_u16(node + 228, 11);
                     w_u16(node + 232, 1);
-                    goto dying;
+                    break;
                 }
                 w_u32(node + 220, 0);
                 sub_800599B4(actor);
@@ -518,8 +576,11 @@ uint32 sub_80041528(uint32 node)
             break;
         case 11:
             shadow = ground_effect = proximity_update = 0;
-            w_u16(node + 230, r_u16(0x800719D0) & 1);
-            if (!((w_u16(node + 232, r_u16(node + 232) + 1u), r_u16(node + 232)) & 1))
+            flags = r_u16(0x800719D0) & 1;
+            value = r_u16(node + 232) + 1u;
+            w_u16(node + 232, value);
+            w_u16(node + 230, flags);
+            if (!(value & 1))
                 break;
             countdown = r_u16(node + 232) >> 3;
             if (countdown >= 9)
@@ -531,8 +592,9 @@ uint32 sub_80041528(uint32 node)
                 sub_80022B24(0);
             goto remove_item;
         case 12:
+            w_u16(node + 232, r_u16(node + 232) - 1u);
             w_u16(node + 230, r_u16(0x800719D0) & 1);
-            if (!(w_u16(node + 232, r_u16(node + 232) - 1u), r_u16(node + 232)))
+            if (!r_u16(node + 232))
             {
                 value = 14;
                 goto change_state;
@@ -552,13 +614,19 @@ uint32 sub_80041528(uint32 node)
             }
             break;
         case 14:
+            flags = r_u16(0x800719D0) & 1;
             w_u16(r_u32(node + 24) + 144, 1);
-            w_u16(node + 230, r_u16(0x800719D0) & 1);
+            w_u16(node + 230, flags);
             sub_80059288(actor, record, 1);
-            w_u16(node + 60, (w_u16(node + 64, 0), r_u16(node + 64)));
-            w_u16(node + 62, r_u16(mesh + 26) + (r_u16(node + 226) == 19 ? -1024 : 1024));
+            w_u16(node + 60, 0);
+            w_u16(node + 64, 0);
+            value = r_u16(mesh + 26);
+            kind = r_u16(node + 226);
+            w_u16(node + 62, value);
+            w_u16(node + 62, value + (kind == 19 ? -1024 : 1024));
+            mask = r_u8(node + 112);
             w_u32(node + 68, 160);
-            if (r_u8(node + 112))
+            if (mask)
             {
                 w_u32(node + 72, r_u32(node + 60));
                 w_u32(node + 76, r_u32(node + 64));
@@ -584,9 +652,10 @@ uint32 sub_80041528(uint32 node)
                 obstacle_update = 0;
                 if (r_u16(node + 108) != 38)
                     break;
+                kind = r_u16(node + 234);
                 w_u16(node + 226, 40);
                 w_u16(node + 228, 16);
-                switch (r_u16(node + 234))
+                switch (kind)
                 {
                     case 10:
                         sub_80022C40(mesh + 8, mesh + 8, -3522, -1878, 0, 0, -2624, 0, 2288);
@@ -647,7 +716,7 @@ uint32 sub_80041528(uint32 node)
             {
                 (w_u16(node + 232, r_u16(node + 232) + 1u), r_u16(node + 232));
                 limit = (uint16)(r_u16(r_u32(node + 52) + 22 + 2 * r_u16(node + 242)) - r_u16(0x800719C8));
-                if (enemy_angle_distance(r_u16(mesh + 26) - r_u16(r_u32(node + 220) + 18)) < 1024)
+                if ((sint16)enemy_angle_distance(r_u16(mesh + 26) - r_u16(r_u32(node + 220) + 18)) < 1024)
                     limit *= 5;
                 limit = (uint16)((uint16)(limit + 10 * (r_u16(0x8007172C) - 1)) * r_s16(0x800716F8)) >> 6;
                 if (r_u16(node + 232) >= (uint32)limit)
@@ -754,14 +823,17 @@ uint32 sub_80041528(uint32 node)
                 w_u16(node + 108, 34);
             countdown = r_u16(node + 232);
             w_u16(mesh + 26, (r_u16(mesh + 26) + 4 * countdown) & 4095);
-            w_u16(node + 232, countdown + 1);
+            w_u16(node + 232, r_u16(node + 232) + 1u);
             if (r_u16(node + 232) >= 60)
                 w_u16(node + 88, 100);
             else
             {
+                countdown = r_u16(node + 232);
+                value = r_u32(node + 216);
                 w_u32(node + 84, 0);
-                w_u16(node + 90, (w_u16(node + 88, 0), r_u16(node + 88)));
-                w_u32(mesh + 12, r_u32(node + 216) - (r_u16(node + 232) << 6));
+                w_u16(node + 90, 0);
+                w_u16(node + 88, 0);
+                w_u32(mesh + 12, value - (countdown << 6));
             }
             if (r_u16(node + 232) & 1)
                 w_u16(node + 240, 512);
@@ -769,15 +841,17 @@ uint32 sub_80041528(uint32 node)
             w_u32(mesh + 12, r_u32(node + 216));
             if (!(r_u16(node + 232) & 3))
             {
-                w_u32(0x1F800028, (w_u32(0x1F800030, 0), r_u32(0x1F800030)));
                 w_u32(0x1F80002C, -120);
+                w_u32(0x1F800028, 0);
+                w_u32(0x1F800030, 0);
                 sub_80022DD4(mesh + 8, 0x1F800028, 6, 6, 0, 128, 0);
             }
             w_u32(mesh + 12, height);
             if (!r_u16(node + 90))
                 break;
-            w_u32(0x1F800028, (w_u32(0x1F800030, 0), r_u32(0x1F800030)));
             w_u32(0x1F80002C, -8);
+            w_u32(0x1F800028, 0);
+            w_u32(0x1F800030, 0);
             sub_80022DD4(mesh + 8, 0x1F800028, 6, 6, 0, 128, 0);
             sub_80023DF0(mesh + 8);
             goto remove_item;
@@ -806,10 +880,12 @@ uint32 sub_80041528(uint32 node)
                 value = state == 25 && r_s32(0x80071860) < 4001 ? 1 : 2;
                 goto change_state;
             }
-            w_u16(mesh + 26, sub_80059224(r_s16(mesh + 26), r_s16(0x8007189C)));
+            value = sub_80059224(r_s16(mesh + 26), r_s16(0x8007189C));
+            distance = state == 25 ? r_s32(0x80071860) : 0;
+            w_u16(mesh + 26, value);
             if (state == 25)
             {
-                if (r_s32(0x80071860) >= 4001)
+                if (distance >= 4001)
                 {
                     value = 4;
                     goto change_state;
@@ -818,10 +894,15 @@ uint32 sub_80041528(uint32 node)
                 sub_80030E5C(mesh + 8, 0x800AF6D0, speed, 1024);
                 break;
             }
-            w_u16(node + 60, (w_u16(node + 64, 0), r_u16(node + 64)));
-            w_u16(node + 62, r_u16(mesh + 26));
-            w_u32(node + 68, r_s16(r_u32(node + 52) + 4));
-            if (r_s32(0x80071860) < r_s16(r_u32(node + 52) + 6))
+            w_u16(node + 60, 0);
+            value = r_u16(mesh + 26);
+            table = r_u32(node + 52);
+            w_u16(node + 64, 0);
+            w_u16(node + 62, value);
+            speed = r_s16(table + 4);
+            table = r_u32(node + 52);
+            w_u32(node + 68, speed);
+            if (r_s32(0x80071860) < r_s16(table + 6))
                 goto slow_idle;
             goto decrement_countdown;
         case 27:
@@ -882,8 +963,9 @@ frame_tail:
         sub_80051550(mesh + 8, speed, node + 72);
         if (r_u16(node + 90) && !(r_u16(0x800719D0) & 3))
         {
-            w_u32(0x1F800028, (w_u32(0x1F800030, 0), r_u32(0x1F800030)));
+            w_u32(0x1F800028, 0);
             w_u32(0x1F80002C, 5);
+            w_u32(0x1F800030, 0);
             sub_80022CC0(mesh + 8, 0x1F800028, 2, 5);
         }
     }
@@ -964,8 +1046,8 @@ frame_tail:
     sub_80046278(r_u16(node + 224));
     if (r_u16(node + 248))
     {
-        (w_u16(node + 248, r_u16(node + 248) - 1u), r_u16(node + 248));
         flags = (r_u16(0x800719D0) >> 1) & 1;
+        (w_u16(node + 248, r_u16(node + 248) - 1u), r_u16(node + 248));
         sub_8001A7A8(r_u32(r_u32(actor)), flags ? 16 : 192, flags ? 0 : 32, 0);
         sub_80040428(actor);
     }

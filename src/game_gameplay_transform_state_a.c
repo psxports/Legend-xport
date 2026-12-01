@@ -3,6 +3,7 @@
 
 uint32 sub_80022B24(uint32 matrix)
 {
+    FUNCTION_MARKER(0x80022B24, "SLES_007.30");
     uint32 result = r_u8(0x800715E4);
     if (result)
         return result;

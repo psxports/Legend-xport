@@ -14,8 +14,10 @@ extern uint32 legend_bios_card_info(uint32 channel);
 /* Reviewed SLES_007.30 SDK aliases are recorded in status/analysis.sqlite */
 static uint32 sdk_missing(const char *name)
 {
+#if defined(_DEBUG)
     fprintf(stderr, "Missing native SDK adapter: %s\n", name);
     fflush(stderr);
+#endif
     abort();
 }
 
@@ -66,7 +68,7 @@ uint32 sub_8005CC48(uint32 matrix, uint32 input, uint32 output)
         result[i] = xport_gte_read_data(25u + i) + (high_mac[i] << 3);
     destination = sdk_pointer(output, 12u);
     for (i = 0; i < 3u; ++i)
-        xport_store_le32(destination + i, result[i]);
+        memcpy(destination + i, &result[i], sizeof(result[i]));
     return output;
 }
 
@@ -80,7 +82,10 @@ uint32 sub_8005CDA8(uint32 input, uint32 output)
     xport_gte_execute(0x486012u);
     destination = sdk_pointer(output, 12u);
     for (i = 0; i < 3u; ++i)
-        xport_store_le32(destination + i, xport_gte_read_data(9u + i));
+    {
+        uint32 value = xport_gte_read_data(9u + i);
+        memcpy(destination + i, &value, sizeof(value));
+    }
     return output;
 }
 
@@ -99,7 +104,10 @@ uint32 sub_8005CDD8(uint32 matrix, uint32 input, uint32 output)
     /* Original ApplyMatrix stores three words without VECTOR padding */
     source = sdk_pointer(output, 12u);
     for (i = 0; i < 3u; ++i)
-        xport_store_le32((uint32 *)source + i, xport_gte_read_data(25u + i));
+    {
+        uint32 value = xport_gte_read_data(25u + i);
+        memcpy((uint32 *)source + i, &value, sizeof(value));
+    }
     return output;
 }
 
@@ -157,6 +165,12 @@ uint32 sub_8005D658(uint32 rotation, uint32 matrix)
 uint32 sub_8005DFE4(uint32 mode)
 {
     return (uint32)DrawSync((sint32)mode);
+}
+
+uint32 sub_8005E57C(uint32 packet)
+{
+    DrawPrim(sdk_pointer(packet, 4u));
+    return 0;
 }
 
 uint32 sub_8005E290(uint32 rectangle, uint32 pixels)
@@ -219,6 +233,11 @@ uint32 sub_8005C0B8(uint32 counter, uint32 target, uint32 mode)
 uint32 sub_8005C154(uint32 counter)
 {
     return legend_timer_get(counter);
+}
+
+uint32 sub_8005C1BC(uint32 counter)
+{
+    return legend_timer_stop(counter);
 }
 
 uint32 sub_8005C958(uint32 angle)
@@ -325,8 +344,10 @@ void sub_800628B8(uint32 attributes)
 
 void sub_80062368(uint32 attributes)
 {
+    uint32 voices;
     SpuSetVoiceAttr(sdk_pointer(attributes, sizeof(SpuVoiceAttr)));
-    SpuSetKey(1, xport_load_le32((uint32 *)sdk_pointer(attributes, 4u)));
+    memcpy(&voices, sdk_pointer(attributes, sizeof(voices)), sizeof(voices));
+    SpuSetKey(1, voices);
 }
 
 uint32 sub_8005E4D0(uint32 ordering_table, uint32 count)
@@ -396,14 +417,12 @@ uint32 draft_sdk_enable_event(uint32 counter)
     return legend_timer_start(counter);
 }
 
-uint32 draft_sdk_spu_write(uint32 source, uint32 bytes, uint32 unused_mode)
+uint32 draft_sdk_spu_write(uint32 source, uint32 bytes)
 {
-    /* The reviewed _spu_Fw body does not consume a2 */
-
     return SpuWrite(sdk_pointer(source, bytes), bytes);
 }
 
-uint32 sub_80066424()
+uint32 sub_80066424(uint32 mode)
 {
     return sdk_missing("CDREAD_OBJ_34C retry / 80066424");
 }
@@ -415,16 +434,13 @@ void sub_8005CAC8(uint32 far_distance, uint32 projection)
     sint32 numerator = (sint32)((0u - far_distance) << 6), denominator = (sint32)projection;
     if (!denominator || (numerator == (-2147483647 - 1) && denominator == -1))
     {
+#if defined(_DEBUG)
         fprintf(stderr, "SetFogFar MIPS division trap: far=%d h=%d\n", (sint32)far_distance, denominator);
+#endif
         abort();
     }
     xport_gte_write_control(27, (uint32)(numerator / denominator));
     xport_gte_write_control(28, 0x01400000u);
-}
-
-uint32 sub_80068444()
-{
-    return sdk_missing("DsDataCallback / 80068444");
 }
 
 static LegendVideoCallback video_output_callback;

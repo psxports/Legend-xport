@@ -13,17 +13,27 @@ static void carry_copy_position(uint32 output, uint32 input)
 static void carry_follow_player(uint32 mesh, uint32 index)
 {
     uint32 player = 0x800AFEC0 + 288 * index, first = r_u32(player + 16), second = r_u32(player + 20);
+    uint32 x, y, z;
     w_u32(mesh + 24, first);
     w_u32(mesh + 28, second);
     w_u16(mesh + 26, (r_u16(mesh + 26) + 2048) & 4095);
     sub_80051208(index);
-    carry_copy_position(mesh + 8, 0x1F800028);
+    x = r_u32(0x1F800028);
+    y = r_u32(0x1F80002C);
+    z = r_u32(0x1F800030);
+    w_u32(mesh + 8, x);
+    w_u32(mesh + 12, y);
+    w_u32(mesh + 16, z);
+    w_u32(mesh + 20, r_u32(0x1F800034));
 }
 
 void sub_80033700(uint32 node)
 {
+    FUNCTION_MARKER(0x80033700, "SLES_007.30");
     uint32 mesh = r_u32(node + 12), motion = r_u32(node + 16), held = 0;
     uint32 state, region, contact, player, index, record, proximity[7], flash[4], local, height;
+    uint32 heading, x, y, z, cleanup_hint;
+    sint32 speed;
     if ((sint16)r_u16(motion + 28))
     {
         carry_copy_position(mesh + 8, motion);
@@ -45,7 +55,7 @@ void sub_80033700(uint32 node)
     state = r_u16(node + 106);
     if (!state)
     {
-        sub_80031088(mesh + 8, (uint32)(sint32)(sint16)r_u16(node + 110), (uint32)(sint32)(sint16)r_u16(node + 112));
+        sub_80031088(mesh + 8, r_s16(node + 110), r_s16(node + 112));
         sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
         sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
         height = sub_80046324(r_u32(mesh + 8), r_u32(mesh + 16), node + 104);
@@ -65,9 +75,11 @@ void sub_80033700(uint32 node)
         if (r_u32(contact + 128))
         {
             w_u32(contact + 128, 0);
+            speed = r_s16(node + 112);
             w_u32(node + 28, (uint32)-2000);
-            w_u16(node + 112, (sint16)r_u16(node + 112) / 8);
-            w_u16(node + 110, (r_u16(node + 110) + 2048) & 4095);
+            heading = r_u16(node + 110);
+            w_u16(node + 112, speed / 8);
+            w_u16(node + 110, (heading + 2048) & 4095);
         }
         sub_8005178C(mesh + 8, 1000, mesh + 24, r_u16(node + 104), node + 36);
         if ((sint32)r_u32(node + 28) > 0)
@@ -107,12 +119,27 @@ void sub_80033700(uint32 node)
         {
             w_u16(node + 106, 0);
             w_u32(node + 28, (uint32)-1000);
+            heading = r_u16(player + 18);
+            contact = r_u32(node + 20);
             w_u16(node + 112, 160);
-            w_u16(node + 110, r_u16(player + 18));
-            w_u16(r_u32(node + 20) + 138, index);
+            w_u16(node + 110, heading);
+            w_u16(contact + 138, index);
         }
         else
-            carry_follow_player(mesh, index);
+        {
+            uint32 first = r_u32(player + 16), second = r_u32(player + 20);
+            w_u32(mesh + 24, first);
+            w_u32(mesh + 28, second);
+            w_u16(mesh + 26, (r_u16(mesh + 26) + 2048) & 4095);
+            sub_80051208(index);
+            x = r_u32(0x1F800028);
+            y = r_u32(0x1F80002C);
+            z = r_u32(0x1F800030);
+            w_u32(mesh + 8, x);
+            w_u32(mesh + 12, y);
+            w_u32(mesh + 16, z);
+            w_u32(mesh + 20, r_u32(0x1F800034));
+        }
         held = 1;
     }
     if (held)
@@ -136,8 +163,8 @@ void sub_80033700(uint32 node)
         sub_8004E520(mesh + 8, 2);
     sub_80030FE0(record);
     sub_80046278(r_u16(node + 104));
-    sub_8001DEB0(mesh);
-    if (!(r_u16(node + 114) & 128) && (uint16)legend_pickup_region_check(r_u16(node + 104), 15))
+    legend_render_unlit_for_region_check(mesh, &cleanup_hint);
+    if (!(r_u16(node + 114) & 128) && (uint16)sub_80032D9C(r_u16(node + 104), 15, cleanup_hint))
     {
         sub_80033638(node);
         sub_80032FD0(node);
@@ -146,8 +173,11 @@ void sub_80033700(uint32 node)
 
 uint32 sub_80034D48(uint32 node)
 {
+    FUNCTION_MARKER(0x80034D48, "SLES_007.30");
     uint32 mesh = r_u32(node + 12), child = r_u32(node + 16), motion = r_u32(node + 20);
     uint32 state, region, contact, held = 0, player, index, record, proximity[7], flash[4], local, result;
+    uint32 heading, cleanup_hint;
+    sint32 speed;
     if ((sint16)r_u16(motion + 28))
     {
         carry_copy_position(mesh + 8, motion);
@@ -175,7 +205,7 @@ uint32 sub_80034D48(uint32 node)
     state = r_u16(node + 110);
     if (!state)
     {
-        sub_80031088(mesh + 8, (uint32)(sint32)(sint16)r_u16(node + 116), (uint32)(sint32)(sint16)r_u16(node + 118));
+        sub_80031088(mesh + 8, r_s16(node + 116), r_s16(node + 118));
         sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
         sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
         result = sub_80046324(r_u32(mesh + 8), r_u32(mesh + 16), node + 108);
@@ -195,9 +225,11 @@ uint32 sub_80034D48(uint32 node)
         if (r_u32(contact + 128))
         {
             w_u32(contact + 128, 0);
+            speed = r_s16(node + 118);
             w_u32(node + 32, (uint32)-2000);
-            w_u16(node + 118, (sint16)r_u16(node + 118) / 8);
-            w_u16(node + 116, (r_u16(node + 116) + 2048) & 4095);
+            heading = r_u16(node + 116);
+            w_u16(node + 118, speed / 8);
+            w_u16(node + 116, (heading + 2048) & 4095);
         }
         sub_8005178C(mesh + 8, 1300, mesh + 24, r_u16(node + 108), node + 40);
         if ((sint32)r_u32(node + 32) > 0)
@@ -267,11 +299,11 @@ uint32 sub_80034D48(uint32 node)
         sub_8004E520(mesh + 8, 2);
     sub_80030FE0(record);
     sub_80046278(r_u16(node + 108));
-    sub_8001C4B8(mesh);
+    legend_render_mesh_for_region_check(mesh, &cleanup_hint);
     result = r_u16(node + 120) & 128;
     if (!result)
     {
-        result = (uint16)legend_pickup_region_check(r_u16(node + 108), 15);
+        result = (uint16)sub_80032D9C(r_u16(node + 108), 15, cleanup_hint);
         if (result)
         {
             sub_80034CE8(node);

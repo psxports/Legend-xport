@@ -4,6 +4,7 @@
 
 uint32 sub_8002B178(uint32 position, uint32 first, uint32 second, uint32 third)
 {
+    FUNCTION_MARKER(0x8002B178, "SLES_007.30");
     uint32 slot, entry, words[4], i;
     for (slot = 0u; slot < 4u; ++slot)
     {

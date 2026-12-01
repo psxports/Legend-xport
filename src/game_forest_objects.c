@@ -3,6 +3,7 @@
 
 uint32 sub_800287AC(uint32 region, uint32 offset)
 {
+    FUNCTION_MARKER(0x800287AC, "SLES_007.30");
     uint32 node = sub_80032EF0(), x, y, z, pad;
     sint32 selected = (sint16)region;
     if (!node)
@@ -33,6 +34,7 @@ uint32 sub_800287AC(uint32 region, uint32 offset)
 
 uint32 sub_800285B0(void)
 {
+    FUNCTION_MARKER(0x800285B0, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh;
     if (!node)
         return 24;
@@ -53,6 +55,7 @@ uint32 sub_800285B0(void)
 
 uint32 sub_80028708(uint32 x, uint32 y, uint32 z, uint32 height)
 {
+    FUNCTION_MARKER(0x80028708, "SLES_007.30");
     uint32 node = sub_80032EF0(), motion;
     if (!node)
         return 25;
@@ -72,6 +75,7 @@ uint32 sub_80028708(uint32 x, uint32 y, uint32 z, uint32 height)
 
 uint32 sub_80028638(uint32 x, uint32 y, uint32 z, uint32 first, uint32 last)
 {
+    FUNCTION_MARKER(0x80028638, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh;
     if (!node)
         return 24;
@@ -93,8 +97,9 @@ uint32 sub_80028638(uint32 x, uint32 y, uint32 z, uint32 first, uint32 last)
 
 uint32 sub_80026B78(uint32 kind, uint32 strength, uint32 slot, uint32 x, uint32 y, uint32 z)
 {
+    FUNCTION_MARKER(0x80026B78, "SLES_007.30");
     uint32 index = r_u16(0x80071774) + 1, count = r_u16(0x80071728), selected = index;
-    uint32 first, second, dx, dz, position[4], local;
+    uint32 first, second, dx, dz, position[4], local, px, py, pz;
     sint32 best = 10000000, distance;
     if ((uint16)index < count)
     {
@@ -120,14 +125,18 @@ uint32 sub_80026B78(uint32 kind, uint32 strength, uint32 slot, uint32 x, uint32 
     }
     local = draft_local_address(position, sizeof(position));
     sub_8005129C((uint16)selected, 64, local);
-    w_u16(0x80071852, y - r_u16(local + 4));
-    w_u16(0x80071850, x - r_u16(local));
-    w_u16(0x80071854, z - r_u16(local + 8));
+    px = r_u16(local);
+    py = r_u16(local + 4);
+    pz = r_u16(local + 8);
+    w_u16(0x80071852, y - py);
+    w_u16(0x80071850, x - px);
+    w_u16(0x80071854, z - pz);
     return sub_80024074((uint32)(sint32)(sint16)selected, 64, (uint16)kind, (uint16)strength, (uint16)slot);
 }
 
 uint32 sub_80023244(uint32 region, uint32 offset, uint32 effect)
 {
+    FUNCTION_MARKER(0x80023244, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh, motion, contact, hitbox, result;
     if (!node)
         return 5;
@@ -168,6 +177,7 @@ uint32 sub_80023244(uint32 region, uint32 offset, uint32 effect)
 
 uint32 sub_8002372C(uint32 region, uint32 offset, uint32 kind, uint32 effect)
 {
+    FUNCTION_MARKER(0x8002372C, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh, child, motion, contact, hitbox, model, result;
     if (!node)
         return node;
@@ -216,6 +226,7 @@ uint32 sub_8002372C(uint32 region, uint32 offset, uint32 kind, uint32 effect)
 
 uint32 sub_80023D1C(uint32 region, uint32 offset)
 {
+    FUNCTION_MARKER(0x80023D1C, "SLES_007.30");
     uint32 node = sub_80032EF0(), x, y, z, pad;
     sint32 selected = (sint16)region;
     if (!node)

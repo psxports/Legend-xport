@@ -3,6 +3,7 @@
 
 uint32 sub_80049C08(void)
 {
+    FUNCTION_MARKER(0x80049C08, "SLES_007.30");
     sub_800456A8(14, 700);
     w_u16(0x800AEC2E, 6);
     w_u16(0x800AEC30, 6);
@@ -20,6 +21,7 @@ uint32 sub_80049C08(void)
 
 uint32 sub_80049CD4(void)
 {
+    FUNCTION_MARKER(0x80049CD4, "SLES_007.30");
     sub_800456A8(15, 700);
     /* The original also writes the preceding resource's fields */
     w_u16(0x800AEC2E, 6);
@@ -38,6 +40,7 @@ uint32 sub_80049CD4(void)
 
 uint32 sub_80049A30(void)
 {
+    FUNCTION_MARKER(0x80049A30, "SLES_007.30");
     sub_800456A8(12, 700);
     w_u16(0x800BFA88, 1200);
     w_u16(0x800BFA8C, 1200);
@@ -67,6 +70,7 @@ uint32 sub_80049A30(void)
 
 uint32 sub_80049DA0(void)
 {
+    FUNCTION_MARKER(0x80049DA0, "SLES_007.30");
     sub_800456A8(16, 700);
     w_u16(0x800BFB08, 1200);
     w_u16(0x800BFB0A, 1200);
@@ -90,6 +94,7 @@ uint32 sub_80049DA0(void)
 
 uint32 sub_8004A664(void)
 {
+    FUNCTION_MARKER(0x8004A664, "SLES_007.30");
     sub_800456A8(26, 700);
     w_u16(0x800AEDAC, 36);
     w_u16(0x800AEDAE, 36);
@@ -110,6 +115,7 @@ uint32 sub_8004A664(void)
 
 uint32 sub_800498AC(void)
 {
+    FUNCTION_MARKER(0x800498AC, "SLES_007.30");
     sub_800456A8(10, 700);
     w_u16(0x800AEBAC, 39);
     w_u16(0x800AEBAE, 39);
@@ -131,6 +137,7 @@ uint32 sub_800498AC(void)
 
 uint32 sub_80029C3C(uint32 region, uint32 angle_offset, uint32 screen_y)
 {
+    FUNCTION_MARKER(0x80029C3C, "SLES_007.30");
     uint32 node = sub_80032EF0();
     if (node)
     {
@@ -144,6 +151,7 @@ uint32 sub_80029C3C(uint32 region, uint32 angle_offset, uint32 screen_y)
 
 uint32 sub_8002F520(void)
 {
+    FUNCTION_MARKER(0x8002F520, "SLES_007.30");
     uint32 base = sub_80011A98(3840), i, node;
     w_u32(0x80071530, base);
     for (i = 0; i < 96; ++i)
@@ -167,6 +175,7 @@ uint32 sub_8002F520(void)
 
 uint32 sub_8001599C(uint32 x, uint32 y, uint32 depth, uint32 scale, uint32 blend, uint32 sprite, uint32 red, uint32 green, uint32 blue)
 {
+    FUNCTION_MARKER(0x8001599Cu, "SLES_007.30");
     uint32 descriptor = 0x800C0564 + 16 * sprite;
     uint32 packet, right, bottom, u, v, page, order, result;
     sint32 product, low;
@@ -226,6 +235,7 @@ uint32 sub_8001599C(uint32 x, uint32 y, uint32 depth, uint32 scale, uint32 blend
 
 uint32 sub_8003AC24(uint32 node)
 {
+    FUNCTION_MARKER(0x8003AC24, "SLES_007.30");
     uint32 region = r_u16(0x800BC0CC), difference, angle;
     sint32 delta, intensity, horizontal, vertical, screen_y;
     if (region == 0xFFFF)
@@ -248,6 +258,8 @@ uint32 sub_8003AC24(uint32 node)
     vertical = (sint16)(((sint16)angle >> 1) + r_u16(node + 16));
     screen_y = (sint16)r_u16(node + 14);
     sub_8001599C(192 - 3 * horizontal / 4, screen_y - 3 * vertical / 4, 48, 64, 4, 279, intensity, intensity, intensity);
+    screen_y = r_s16(node + 14);
     sub_8001599C(192 - horizontal / 2, screen_y - vertical / 2, 48, 100, 4, 279, intensity, intensity, 0);
+    screen_y = r_s16(node + 14);
     return sub_8001599C(192 - (sint16)(horizontal / 3), screen_y - (sint16)(vertical / 3), 48, 128, 4, 279, intensity, intensity / 2, 0);
 }

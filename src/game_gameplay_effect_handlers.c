@@ -4,6 +4,7 @@
 
 uint32 sub_8003B198(uint32 node)
 {
+    FUNCTION_MARKER(0x8003B198, "SLES_007.30");
     uint32 variant = r_u16(node + 58), texture = 270, frames = 4, value, result, limit, y, step;
     if (variant == 1)
         texture = 274;
@@ -51,6 +52,7 @@ uint32 sub_8003B198(uint32 node)
 
 uint32 sub_80038BC4(uint32 node)
 {
+    FUNCTION_MARKER(0x80038BC4, "SLES_007.30");
     uint32 y = r_u32(node + 16), velocity = r_u32(node + 44);
     uint32 x = r_u32(node + 12), xstep = r_u32(node + 28), z, zstep, texture, result;
     y += velocity;
@@ -65,15 +67,17 @@ uint32 sub_80038BC4(uint32 node)
     velocity += 32;
     w_u32(node + 20, z);
     w_u32(node + 44, velocity);
-    result = sub_80015B70(node + 12, texture, 5, 0, 128);
+    sub_80015B70(node + 12, texture, 5, 0, 128);
     y = r_u32(node + 16);
-    if (r_s32(node + 52) < (sint32)y)
+    result = r_s32(node + 52) < (sint32)y;
+    if (result)
         return sub_80032FD0(node);
     return result;
 }
 
 uint32 sub_80039E24(uint32 node)
 {
+    FUNCTION_MARKER(0x80039E24, "SLES_007.30");
     uint32 requested = r_u32(node + 80), mesh, offset, value, result;
     if (requested == 1024)
     {
@@ -102,6 +106,7 @@ uint32 sub_80039E24(uint32 node)
 
 uint32 sub_8002AFE8(uint32 position, uint32 owner, uint32 target)
 {
+    FUNCTION_MARKER(0x8002AFE8, "SLES_007.30");
     uint32 node = sub_80032EF0(), words[4], i;
     if (!node)
         return 58;
@@ -119,6 +124,7 @@ uint32 sub_8002AFE8(uint32 position, uint32 owner, uint32 target)
 
 uint32 sub_8003E924(uint32 node)
 {
+    FUNCTION_MARKER(0x8003E924, "SLES_007.30");
     uint32 tick = r_u16(node + 38) + 1, position[4], address, remaining, i;
     sint16 region[4];
     region[0] = -1;
@@ -148,7 +154,8 @@ uint32 sub_8003E924(uint32 node)
 
 uint32 sub_80033308(uint32 node)
 {
-    uint32 i, packet, depth, ordering, result;
+    FUNCTION_MARKER(0x80033308, "SLES_007.30");
+    uint32 i, packet, depth, ordering, result, last_v, next_tag;
     if (r_u16(node + 60) >= 31 || (r_u16(0x800719D0) & 1))
     {
         for (i = 0; i < 3; ++i)
@@ -174,8 +181,9 @@ uint32 sub_80033308(uint32 node)
         w_u8(packet + 28, r_u8(0x800C0F08));
         w_u8(packet + 29, r_u8(0x800C0F0A) + r_u8(0x800C0F0E) - 1);
         w_u8(packet + 36, r_u8(0x800C0F08) + r_u8(0x800C0F0C) - 1);
+        last_v = r_u8(0x800C0F0A) + r_u8(0x800C0F0E) - 1;
         w_u8(packet + 7, r_u8(packet + 7) | 3);
-        w_u8(packet + 37, r_u8(0x800C0F0A) + r_u8(0x800C0F0E) - 1);
+        w_u8(packet + 37, last_v);
         w_u16(packet + 14, r_u16(0x800C0F06));
         w_u16(packet + 22, r_u16(0x800C0F04) | r_u16(0x80071784));
         draft_gte_command(0x158002D);
@@ -191,8 +199,9 @@ uint32 sub_80033308(uint32 node)
             ordering = r_u32(0x8007184C) + 4 * ((depth - 32) >> 1);
             result = r_u32(0x80071680) + 40;
             w_u32(packet, (r_u32(packet) & 0xFF000000) | (r_u32(ordering) & 0xFFFFFF));
+            next_tag = (r_u32(ordering) & 0xFF000000) | (packet & 0xFFFFFF);
             w_u32(0x80071680, result);
-            w_u32(ordering, (r_u32(ordering) & 0xFF000000) | (packet & 0xFFFFFF));
+            w_u32(ordering, next_tag);
             w_u32(packet + 32, draft_gte_read(14));
         }
     }
@@ -203,6 +212,7 @@ uint32 sub_80033308(uint32 node)
 
 uint32 sub_800347A4(uint32 node)
 {
+    FUNCTION_MARKER(0x800347A4, "SLES_007.30");
     uint32 position[4], oscillator, result, counter, i;
     w_u32(node + 16, r_u32(node + 16) + 40);
     for (i = 0; i < 4; ++i)
@@ -225,6 +235,7 @@ uint32 sub_800347A4(uint32 node)
 
 uint32 sub_800236DC(uint32 first_region, uint32 last_region)
 {
+    FUNCTION_MARKER(0x800236DC, "SLES_007.30");
     uint32 node = sub_80032EF0();
     if (node)
     {
@@ -238,6 +249,7 @@ uint32 sub_800236DC(uint32 first_region, uint32 last_region)
 
 uint32 sub_80023500(uint32 region, uint32 counter)
 {
+    FUNCTION_MARKER(0x80023500, "SLES_007.30");
     uint32 node = sub_80032EF0(), random, result, y;
     sint32 oscillator;
     if (!node)
@@ -262,6 +274,7 @@ uint32 sub_80023500(uint32 region, uint32 counter)
 
 uint32 sub_80023628(uint32 region, uint32 counter)
 {
+    FUNCTION_MARKER(0x80023628, "SLES_007.30");
     uint32 node = sub_80032EF0(), random, result, y;
     if (!node)
         return 55;
@@ -284,6 +297,7 @@ uint32 sub_80023628(uint32 region, uint32 counter)
 
 uint32 sub_80034B4C(uint32 node)
 {
+    FUNCTION_MARKER(0x80034B4C, "SLES_007.30");
     uint32 result = (uint32)(sint32)(sint16)r_u16(0x80071808), coordinate = 8000, low, high, sample;
     sint32 center, lower, upper, sum, step;
     if (!result)

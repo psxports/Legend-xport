@@ -16,11 +16,14 @@ static void special_variant_position(uint32 mesh, uint32 player)
 
 uint32 sub_80056324(uint32 player)
 {
+    FUNCTION_MARKER(0x80056324, "SLES_007.30");
     uint32 counter = r_u16(0x800718F8), scale = (counter << 8) + 1024;
-    uint32 mesh, enabled = 0, green = 0;
+    uint32 mesh, world_x, world_y, enabled = 0, green = 0;
     w_u16(0x800718AC, r_u16(0x800718AC) - 48);
-    w_u32(0x800BF2B4, r_u32(0x800BF2B4) - 96);
-    w_u32(0x800BF2B0, r_u32(0x800BF2B0) - 64);
+    world_x = r_u32(0x800BF2B4) - 96;
+    world_y = r_u32(0x800BF2B0) - 64;
+    w_u32(0x800BF2B4, world_x);
+    w_u32(0x800BF2B0, world_y);
     mesh = sub_8001A3BC();
     sub_8001A2FC(28, mesh);
     w_u16(mesh + 24, 0);
@@ -54,10 +57,12 @@ uint32 sub_80056324(uint32 player)
 
 uint32 sub_8005653C(uint32 player)
 {
-    uint32 counter, xscale, yscale, zscale, mesh, enabled = 0, color = 0;
+    FUNCTION_MARKER(0x8005653C, "SLES_007.30");
+    uint32 counter, xscale, yscale, zscale, mesh, world_value, enabled = 0, color = 0;
     w_u32(0x800BF2B4, r_u32(0x800BF2B4) - 96);
+    world_value = r_u32(0x800BF2B0) - 64;
     counter = r_u16(0x800718F8);
-    w_u32(0x800BF2B0, r_u32(0x800BF2B0) - 64);
+    w_u32(0x800BF2B0, world_value);
     if (counter < 50)
     {
         xscale = 4096;

@@ -290,6 +290,7 @@ uint32 sub_800CD944(void)
 
 uint32 sub_800CD1BC(void)
 {
+    static char save_load_title[] = "SAVE AND LOAD";
     uint32 state = 0, done = 0, selection = 0, accepted = 0, i;
     sint32 velocity = 0;
     menu_reset();
@@ -336,7 +337,10 @@ uint32 sub_800CD1BC(void)
                         blue = 2u * blue + 128u;
                         red = green = 128u - (blue >> 2);
                     }
-                    sub_800CCD48(0x800D0730u + 4u * r_u8(0x800D0768u + 2u * i), (uint32)(sint32)(sint16)r_u16(0x800D0774u + 2u * i), r_u32(0x800D0788u + 4u * i), blue, red, green);
+                    if (i == 7)
+                        sub_800CE1A8((uint32)(sint32)(sint16)r_u16(0x800D0774u + 2u * i), draft_local_address(save_load_title, sizeof(save_load_title)), blue);
+                    else
+                        sub_800CCD48(0x800D0730u + 4u * r_u8(0x800D0768u + i), (uint32)(sint32)(sint16)r_u16(0x800D0774u + 2u * i), r_u32(0x800D0788u + 4u * i), blue, red, green);
                 }
                 sub_800CD160((uint16)selection >= 7u);
                 sub_800CCF38((uint32)(sint32)(sint16)r_u16(0x800D077Cu) + (uint32)(sint32)(sint16)r_u16(0x800D08A0u) + 11u, r_u16(0x800717ECu));
@@ -650,6 +654,8 @@ uint32 sub_800CF860(uint32 mode)
     return mode;
 }
 
+#if 0
+/* Original card manager retained as historical source, excluded from the build */
 void sub_800CE39C(void)
 {
     uint32 selection = 0, latch = 1, state = 0, message = 1, timer = 0, file = 0, yes = 0, count = 0, i, shade, detail;
@@ -1050,4 +1056,52 @@ void sub_800CE39C(void)
     sub_8005B278(0);
     sub_800CA6F0();
     sub_800CA590();
+}
+#endif
+
+void sub_800CE39C(void)
+{
+    extern sint32 legend_save(void), legend_load(void);
+    static char save_label[] = "SAVE";
+    static char load_label[] = "LOAD";
+    uint32 selected = 0, latch = 1, done = 0;
+    w_u16(0x8007194Cu, 254);
+    w_u16(0x800717A4u, (uint32)-16);
+    w_u16(0x800716FCu, 2);
+    sub_80044800();
+    while (!done || r_u16(0x800717A4u))
+    {
+        uint32 keys = r_u16(0x80071790u);
+        sub_800139C0();
+        sub_8005E4D0(r_u32(0x8007184Cu), 2500);
+        sub_800CE1A8(90, draft_local_address(save_label, sizeof(save_label)), selected == 0 ? 192 : 96);
+        sub_800CE1A8(126, draft_local_address(load_label, sizeof(load_label)), selected == 1 ? 192 : 96);
+        if (!keys)
+            latch = 0;
+        if (!done && !latch && !r_u16(0x8007194Cu))
+        {
+            if (keys & 0x5000u)
+            {
+                selected ^= 1u;
+                latch = 1;
+            }
+            if (keys & 0x40u)
+            {
+                sint32 result = selected ? legend_load() : legend_save();
+                if (result < 0)
+                    xport_message_error("Legend", selected ? "Load failed" : "Save failed");
+                done = 1;
+                w_u16(0x800717A4u, 16);
+            }
+            if (keys & 0x10u)
+            {
+                done = 1;
+                w_u16(0x800717A4u, 16);
+            }
+        }
+        sub_800CC7D4(0);
+        sub_800140DC();
+    }
+    sub_80013974();
+    sub_8005B278(0);
 }

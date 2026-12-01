@@ -36,6 +36,7 @@ static void special_triangle(uint32 vertices, uint32 record)
 
 uint32 sub_8001D684(uint32 mesh, uint32 blend, uint32 xscale, uint32 yscale, uint32 zscale, uint32 red, uint32 green, uint32 blue)
 {
+    FUNCTION_MARKER(0x8001D684, "SLES_007.30");
     uint32 packet = r_u32(0x80071680), ordering = r_u32(0x8007184C);
     uint32 page = r_u16(0x80071780 + 2 * (uint16)blend), visible = r_u16(mesh + 90);
     uint32 model, parent, rotation, i, result, depth, radius, record, vertices, count, slot, link, vertex;

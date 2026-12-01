@@ -132,6 +132,11 @@ static uint32 render_a_mesh(uint32 mesh, uint32 *cleanup_hint)
                                             {
                                                 render_a_vector(vertices + 8u * r_u16(records + vertex_offset + 6), 0);
                                                 draft_gte_command(0x180001u);
+                                                if (format == 5 || format == 7)
+                                                {
+                                                    w_u32(packet + 12, r_u32(records + 4));
+                                                    w_u32(packet + 20, r_u32(records + 8));
+                                                }
                                                 w_u32(packet + (format == 1 ? 20 : 32), draft_gte_read(14));
                                             }
                                             render_a_vector(normals + 8u * r_u16(records + normal_offset), 0);
@@ -159,8 +164,6 @@ static uint32 render_a_mesh(uint32 mesh, uint32 *cleanup_hint)
                                             }
                                             if (format == 5 || format == 7)
                                             {
-                                                w_u32(packet + 12, r_u32(records + 4));
-                                                w_u32(packet + 20, r_u32(records + 8));
                                                 w_u16(packet + 28, r_u16(records + 12));
                                             }
                                             ot = ordering + 4u * (uint32)bucket;
@@ -189,6 +192,7 @@ static uint32 render_a_mesh(uint32 mesh, uint32 *cleanup_hint)
 
 uint32 sub_8001C4B8(uint32 mesh)
 {
+    FUNCTION_MARKER(0x8001C4B8, "SLES_007.30");
     return render_a_mesh(mesh, 0);
 }
 

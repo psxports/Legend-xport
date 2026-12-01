@@ -3,6 +3,7 @@
 
 uint32 sub_80031088(uint32 position, uint32 angle, uint32 speed)
 {
+    FUNCTION_MARKER(0x80031088, "SLES_007.30");
     uint32 result = angle;
     if ((uint16)speed)
     {
@@ -23,6 +24,7 @@ uint32 sub_80031088(uint32 position, uint32 angle, uint32 speed)
 
 uint32 sub_80032360(uint32 position, uint32 proximity, uint32 range)
 {
+    FUNCTION_MARKER(0x80032360, "SLES_007.30");
     uint32 i, player, distance, heading, result = 0;
     sint32 difference;
     for (i = 0; i < 2; ++i)
@@ -48,6 +50,7 @@ uint32 sub_80032360(uint32 position, uint32 proximity, uint32 range)
 
 uint32 sub_80033170(uint32 position, uint32 proximity, uint32 range)
 {
+    FUNCTION_MARKER(0x80033170, "SLES_007.30");
     uint32 i, player, distance, heading, animation;
     sint32 difference;
     for (i = 0; i < 2; ++i)
@@ -78,6 +81,7 @@ uint32 sub_80033170(uint32 position, uint32 proximity, uint32 range)
 
 uint32 sub_800327F0(uint32 pitch)
 {
+    FUNCTION_MARKER(0x800327F0, "SLES_007.30");
     uint32 voice = (uint16)sub_800448F4(), pan = (uint16)sub_80044F58(16000);
     return sub_8004486C(1, voice, 25, (uint16)pitch, pan, r_u16(0x80071A20));
 }

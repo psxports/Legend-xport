@@ -9,5 +9,9 @@
         return 0; \
     }
 
-XPORT_LINK_STUB(sub_80063E20, 0x80063E20u, "SLES_007.30")
+uint32 sub_80063E20(uint32 destination, uint32 words)
+{
+    abort();
+    return 0;
+}
 XPORT_LINK_STUB(sub_8006841C, 0x8006841Cu, "SLES_007.30")

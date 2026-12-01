@@ -12,6 +12,7 @@ static uint32 particle_project(void)
 
 uint32 sub_80016B84(uint32 position, uint32 texture, uint32 scale, uint32 semitransparency, uint32 red, uint32 green, uint32 blue)
 {
+    FUNCTION_MARKER(0x80016B84u, "SLES_007.30");
     uint32 descriptor, packet, xy, depth, ot, shift = scale & 31;
     w_u32(0x1F800030, r_u32(position + 8) - r_u32(0x800BBFCC));
     w_u32(0x1F800028, r_u32(position) - r_u32(0x800BBFC4));
@@ -75,23 +76,29 @@ uint32 sub_80016B84(uint32 position, uint32 texture, uint32 scale, uint32 semitr
 
 uint32 sub_8003302C(uint32 node)
 {
+    FUNCTION_MARKER(0x8003302C, "SLES_007.30");
     uint32 result = (uint16)sub_80016B84(node + 12, (uint16)(r_u16(node + 44) + 167), r_u16(node + 50), 4, r_u16(node + 52), r_u16(node + 54), r_u16(node + 56));
-    uint32 tick, vx, vy, vz;
+    uint32 tick, x, y, z, vx, vy, vz, duration;
     if (!result)
         return sub_80032FD0(node);
+    x = r_u32(node + 12);
     tick = (uint16)(r_u16(node + 46) + 1);
     vx = r_u32(node + 28);
     vy = r_u32(node + 32);
     vz = r_u32(node + 36);
     w_u16(node + 46, tick);
-    w_u32(node + 12, r_u32(node + 12) + vx);
-    w_u32(node + 16, r_u32(node + 16) + vy);
-    result = r_u16(node + 48) < tick;
-    w_u32(node + 20, r_u32(node + 20) + vz);
+    w_u32(node + 12, x + vx);
+    y = r_u32(node + 16);
+    z = r_u32(node + 20);
+    w_u32(node + 16, y + vy);
+    duration = r_u16(node + 48);
+    result = duration < tick;
+    w_u32(node + 20, z + vz);
     if (result)
     {
+        uint32 frame = r_u16(node + 44);
         w_u16(node + 46, 0);
-        w_u16(node + 44, r_u16(node + 44) + 1);
+        w_u16(node + 44, frame + 1);
         result = 7;
         if (r_u16(node + 44) == 7)
             return sub_80032FD0(node);

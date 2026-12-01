@@ -3,6 +3,7 @@
 #include "psx_spu.h"
 #include "game_native_adapters.h"
 #include "game_timer.h"
+#include "psx_gpu.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,8 +22,10 @@ extern uint32 sub_800118BC(uint32 address);
 
 static void adapter_failure(const char *kind, const char *owner, uint32 value)
 {
+#if defined(_DEBUG)
     fprintf(stderr, "Legend native adapter: %s, %s, 0x%08X\n", kind, owner, value);
     fflush(stderr);
+#endif
     abort();
 }
 
@@ -86,6 +89,8 @@ static sint32 native_read(void *user, uint32 address, uint32 width, uint32 *valu
         memcpy(value, memory, width);
         return 1;
     }
+    if (width == 4 && (address == 0x1F801810u || address == 0x1F801814u))
+        return gpu_port_read(address - 0x1F801810u, value);
     if (address == 0x1F801070u || address == 0x1F801074u || (address >= 0x1F801100u && address < 0x1F801130u))
         return legend_timer_read(NULL, address, width, value);
     if (address >= 0x1F801C00u && address < 0x1F801E00u)
@@ -113,6 +118,8 @@ static sint32 native_write(void *user, uint32 address, uint32 width, uint32 valu
     }
     if (address == 0x1F801070u || address == 0x1F801074u || (address >= 0x1F801100u && address < 0x1F801130u))
         return legend_timer_write(NULL, address, width, value, byte_mask);
+    if (width == 4 && byte_mask == 15 && (address == 0x1F801810u || address == 0x1F801814u))
+        return gpu_port_write(address - 0x1F801810u, value);
     if (address >= 0x1F801C00u && address < 0x1F801E00u && spu_mmio_write(NULL, address, width, value, byte_mask))
         return 1;
     adapter_failure("Unimplemented MMIO write", "write", address);
@@ -127,18 +134,6 @@ void legend_native_adapters_init(void)
     xport_memory_bind_mmio(0x1E000000u, 0x01802000u, native_read, native_write, NULL);
 }
 
-/* Native C owns call frames; retain only the original stack address carrier */
-uint32 xport_draft_switch_stack(uint32 stack)
-{
-    static uint32 current_stack;
-    uint32 previous;
-    if (!current_stack)
-        current_stack = r_u32(0x80071480u) - 8u;
-    previous = current_stack;
-    current_stack = stack;
-    return previous;
-}
-
 uint32 draft_unknown_argument(const char *owner, uint32 slot)
 {
     adapter_failure("Unknown argument", owner, slot);
@@ -149,14 +144,4 @@ uint32 draft_unknown_return(const char *owner)
 {
     adapter_failure("Unknown return", owner, 0);
     return 0;
-}
-
-uint32 mallocPSX(uint32 size)
-{
-    return sub_80011808(size);
-}
-
-uint32 freePSX(uint32 address)
-{
-    return sub_800118BC(address);
 }

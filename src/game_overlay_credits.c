@@ -4,8 +4,6 @@
 
 /* FILE.DAT entry 11 owns the text table and credits renderer */
 extern uint32 sub_8005EEB8(uint32, uint32, uint32, uint32, uint32);
-extern void sub_8005E4D0(uint32, uint32), sub_8005DFE4(uint32), sub_8005B278(uint32);
-extern void sub_8005E814(uint32), sub_8005E648(uint32), sub_8005E5D8(uint32);
 
 static uint32 credits_packet(uint32 upper)
 {

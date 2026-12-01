@@ -4,6 +4,7 @@
 
 uint32 sub_80028F48(uint32 model, uint32 x, uint32 y, uint32 z, uint32 yaw, uint32 speed, uint32 lifetime, uint32 source_collider, uint32 owner, uint32 param1, uint32 param2, uint32 collider_flags, uint32 source_mesh, uint32 param3, uint32 flags)
 {
+    FUNCTION_MARKER(0x80028F48, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh, record, collider, result, i, column;
     if (!node)
         return 0u;
@@ -103,17 +104,20 @@ static uint32 attack_sound(uint32 sound, uint32 pitch, uint32 volume)
 
 uint32 sub_8003FA6C(void)
 {
+    FUNCTION_MARKER(0x8003FA6C, "SLES_007.30");
     attack_sound(50u, 1000u, 32000u);
     return attack_sound(21u, 1000u, 32000u);
 }
 
 uint32 sub_8003FB00(void)
 {
+    FUNCTION_MARKER(0x8003FB00, "SLES_007.30");
     return attack_sound(56u, 1000u, 32000u);
 }
 
 uint32 sub_8003FB58(void)
 {
+    FUNCTION_MARKER(0x8003FB58, "SLES_007.30");
     attack_sound(24u, 800u, 32000u);
     attack_sound(24u, 900u, 32000u);
     return attack_sound(26u, 2200u, 5000u);

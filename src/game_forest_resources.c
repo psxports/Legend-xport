@@ -3,6 +3,7 @@
 
 uint32 sub_80049990(void)
 {
+    FUNCTION_MARKER(0x80049990, "SLES_007.30");
     sub_800456A8(11, 700);
     w_u16(0x800AEBCC, 36);
     w_u16(0x800AEBCE, 36);
@@ -16,6 +17,7 @@ uint32 sub_80049990(void)
 
 uint32 sub_800495B0(void)
 {
+    FUNCTION_MARKER(0x800495B0, "SLES_007.30");
     static const uint16 values[7] = {36, 36, 37, 37, 38, 35, 47};
     uint32 i;
     sub_800456A8(5, 700);
@@ -28,6 +30,7 @@ uint32 sub_800495B0(void)
 
 uint32 sub_80049B5C(void)
 {
+    FUNCTION_MARKER(0x80049B5C, "SLES_007.30");
     sub_800456A8(13, 700);
     w_u16(0x800AEC0C, 45);
     w_u16(0x800AEC0E, 46);
@@ -43,6 +46,7 @@ uint32 sub_80049B5C(void)
 
 uint32 sub_80049694(void)
 {
+    FUNCTION_MARKER(0x80049694, "SLES_007.30");
     static const uint16 values[7] = {31, 31, 32, 32, 33, 35, 47};
     uint32 i;
     sub_800456A8(7, 700);
@@ -65,6 +69,7 @@ static void forest_resource_fields(uint32 base, uint32 fourth)
 
 uint32 sub_80049740(void)
 {
+    FUNCTION_MARKER(0x80049740, "SLES_007.30");
     sub_800456A8(8, 700);
     forest_resource_fields(0x800AEB6C, 9);
     sub_8001EE9C();
@@ -73,6 +78,7 @@ uint32 sub_80049740(void)
 
 uint32 sub_800497EC(void)
 {
+    FUNCTION_MARKER(0x800497EC, "SLES_007.30");
     sub_800456A8(9, 700);
     forest_resource_fields(0x800AEB8C, 9);
     sub_8001EE9C();
@@ -83,6 +89,7 @@ uint32 sub_800497EC(void)
 
 uint32 sub_8004A4F4(void)
 {
+    FUNCTION_MARKER(0x8004A4F4, "SLES_007.30");
     sub_800456A8(26, 700);
     forest_resource_fields(0x800AEDAC, 44);
     sub_8001EE9C();
@@ -93,6 +100,7 @@ uint32 sub_8004A4F4(void)
 
 uint32 sub_8004A5B8(void)
 {
+    FUNCTION_MARKER(0x8004A5B8, "SLES_007.30");
     sub_800456A8(26, 700);
     forest_resource_fields(0x800AEDAC, 44);
     sub_8001EE9C();

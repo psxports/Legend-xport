@@ -1,8 +1,7 @@
 #include "psx.h"
 #include "xport.h"
 #include "game_draft_signatures.h"
-/* Unverified draft; integration deferred */
-/* TODO: Missing SDK declarations require future fail-fast adapters */
+/* Static original-body review; integration deferred */
 extern uint32 sub_8005CC48(uint32 matrix, uint32 input, uint32 output);
 
 static void b05_vertex(uint32 vertex, uint32 reg)
@@ -33,15 +32,20 @@ static uint32 b05_on_screen(uint32 packet, uint32 count, uint32 spacing)
 
 uint32 sub_8002BE18(uint32 index)
 {
+    FUNCTION_MARKER(0x8002BE18, "SLES_007.30");
     uint32 object = r_u32(0x80071844u) + (r_u32(r_u32(0x80071548u) + 4 * (uint16)index) & ~3u);
     uint32 result, radius, angle, i, vertices, stream, packet, ordering, lights, type;
-    sint32 threshold = (sint32)r_u32(0x80071580u);
+    uint32 coordinate = r_u32(object + 12), camera = r_u32(0x800BBFC4u), lighting;
+    sint32 threshold;
     static const uint32 input_sizes[8] = {12, 16, 20, 28, 24, 28, 24, 28};
     static const uint32 output_sizes[8] = {20, 24, 0, 0, 32, 40, 32, 40};
     static const uint32 index_offsets[8] = {4, 4, 0, 0, 16, 16, 16, 16};
     w_u32(0x1F80002Cu, 0);
-    w_u32(0x1F800028u, r_u32(object + 12) - r_u32(0x800BBFC4u));
-    w_u32(0x1F800030u, r_u32(object + 16) - r_u32(0x800BBFCCu));
+    w_u32(0x1F800028u, coordinate - camera);
+    coordinate = r_u32(object + 16);
+    camera = r_u32(0x800BBFCCu);
+    threshold = (sint32)r_u32(0x80071580u);
+    w_u32(0x1F800030u, coordinate - camera);
     sub_8005CC48(0x800AFE80u, 0x1F800028u, 0x1F800028u);
     radius = r_u32(object + 20);
     result = r_u32(0x1F800030u) + radius;
@@ -58,8 +62,9 @@ uint32 sub_8002BE18(uint32 index)
     w_u32(0x1F800030u, r_u32(0x1F800030u) + 4 * angle);
     for (i = 0; i != 3; ++i)
         draft_gte_control(5 + i, r_u32(0x1F800028u + 4 * i));
-    w_u16(0x1F800020u, 0u - r_u16(object + 20));
+    radius = r_u16(object + 20);
     w_u16(0x1F800022u, 0);
+    w_u16(0x1F800020u, 0u - radius);
     w_u16(0x1F800024u, r_u16(object + 20));
     b05_vertex(0x1F800020u, 0);
     draft_gte_command(0x180001u);
@@ -72,18 +77,23 @@ uint32 sub_8002BE18(uint32 index)
     result = (sint16)draft_gte_read(14) < -40;
     if (result)
         return result;
-    for (i = 0; i != 3; ++i)
+    for (i = 0; i != 2; ++i)
         w_u32(0x1F800028u + 4 * i, r_u32(object + 4 * i) - r_u32(0x800BBFC4u + 4 * i));
-    if (r_u8(0x80071730u))
+    coordinate = r_u32(object + 8);
+    camera = r_u32(0x800BBFCCu);
+    lighting = r_u8(0x80071730u);
+    w_u32(0x1F800030u, coordinate - camera);
+    if (lighting)
         for (i = 0; i != 3; ++i)
             w_u32(0x800BEFA8u + 4 * i, r_u32(object + 4 * i));
     sub_8005CC48(0x800BBFDCu, 0x1F800028u, 0x1F800028u);
     for (i = 0; i != 3; ++i)
         draft_gte_control(5 + i, r_u32(0x1F800028u + 4 * i));
     vertices = object + 28;
-    stream = vertices + 8 * r_u32(object + 24);
     packet = r_u32(0x80071680u);
+    coordinate = r_u32(object + 24);
     ordering = r_u32(0x8007184Cu);
+    stream = vertices + 8 * coordinate;
     lights = r_u32(0x80071948u);
     for (type = 0; type != 8; ++type)
     {
@@ -118,6 +128,8 @@ uint32 sub_8002BE18(uint32 index)
             if (type < 6)
             {
                 draft_gte_command(0x1400006u);
+                if (type == 4 || type == 5)
+                    light = r_u16(stream + (quad ? 24 : 22));
                 if ((sint32)draft_gte_read(24) < 0)
                     continue;
             }
@@ -137,7 +149,8 @@ uint32 sub_8002BE18(uint32 index)
             }
             if (!b05_on_screen(packet, quad ? 4 : 3, spacing))
                 continue;
-            light = r_u16(stream + (type < 2 ? (quad ? 12 : 10) : (quad ? 24 : 22)));
+            if (type != 4 && type != 5)
+                light = r_u16(stream + (type < 2 ? (quad ? 12 : 10) : (quad ? 24 : 22)));
             if (light == 0xFFFFu)
             {
                 w_u32(packet + 4, r_u32(stream));
@@ -161,23 +174,33 @@ uint32 sub_8002BE18(uint32 index)
                     else
                         w_u32(packet + 28, r_u32(stream + 12));
                 }
-                w_u32(packet + 4, draft_gte_read(22));
+                if (type >= 4)
+                    w_u32(packet + 4, draft_gte_read(22));
             }
             if (type >= 4 && (sint32)depth < threshold)
             {
                 page = r_u16(packet + 22);
                 if (page & 192u)
                 {
+                    uint32 mode, code;
                     w_u16(packet + 22, page & 0xFF3Fu);
-                    w_u16(packet + 22, (page & 0xFF3Fu) | r_u16(0x80071780u));
-                    w_u8(packet + 7, r_u8(packet + 7) | 2u);
+                    mode = r_u16(0x80071780u);
+                    code = r_u8(packet + 7);
+                    w_u16(packet + 22, (page & 0xFF3Fu) | mode);
+                    w_u8(packet + 7, code | 2u);
                 }
             }
             if (type >= 4 && quad && r_u8(0x80071730u))
+            {
+                for (j = 0; j != 3; ++j)
+                    triangle[j] = vertices + 8 * r_u16(stream + 16 + 2 * j);
                 sub_8002BB88(packet + 4, triangle[0], triangle[1], triangle[2]);
+            }
             destination = ordering + 4 * depth + (type >= 6 ? 400 : 0);
             w_u32(packet, r_u32(destination) | ((output_sizes[type] / 4 - 1) << 24));
             w_u32(destination, packet & 0xFFFFFFu);
+            if (type < 2 && light != 0xFFFFu)
+                w_u32(packet + 4, draft_gte_read(22));
             packet += output_sizes[type];
         }
     }

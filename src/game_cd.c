@@ -1,6 +1,8 @@
 #include "psx.h"
 #include "psx_spu.h"
 #include "xport_trace.h"
+#include "xport.h"
+#include <stdlib.h>
 #include <string.h>
 
 /* Native staging occupies the area above the game's heap limit */
@@ -16,6 +18,42 @@ static uint32 next_sector;
 extern sint32 CdControlBPSX(uint8 command, uint8 *parameter, uint8 *result);
 extern sint32 CD_getsector(uint32 destination, uint32 words);
 
+static CdlCB music_previous_ready;
+static sint32 music_track;
+static uint8 music_ended;
+
+static void music_ready(uint8 status, uint8 *result)
+{
+    if (status == CdlDataEnd && music_track)
+        music_ended = 1;
+    else if (music_previous_ready)
+        music_previous_ready(status, result);
+}
+
+static sint32 music_play(void)
+{
+    sint32 track = r_u16(0x80071770u);
+    CdlCB previous = CdReadyCallback(music_ready);
+    if (previous != music_ready)
+        music_previous_ready = previous;
+    music_ended = 0;
+    music_track = track;
+    /* Every Play restarts the extracted track as requested by the user */
+    if (!CdPlay(0, &track, 0))
+    {
+        CdReadyCallback(music_previous_ready);
+        music_track = 0;
+        xport_message_error("Legend", "Cannot open the selected MUSIC track");
+        abort();
+    }
+    return 1;
+}
+
+sint32 legend_music_finished(void)
+{
+    return music_track && music_ended;
+}
+
 /* Original CdSetDebug swaps the image's diagnostic level */
 uint32 legend_cd_set_debug(uint32 level)
 {
@@ -26,6 +64,13 @@ uint32 legend_cd_set_debug(uint32 level)
 
 sint32 legend_cd_control(uint8 command, uint8 *parameter, uint8 *result)
 {
+    if (command == CdlPlay && !parameter)
+    {
+        sint32 ok = music_play();
+        if (result)
+            result[0] = ok ? CdlComplete : CdlDiskError;
+        return ok;
+    }
     sint32 ok = CdControlBPSX(command, parameter, result);
     if (ok && parameter && (command == 2 || command == 6 || command == 21 || command == 22 || command == 27))
         next_sector = (uint32)CdPosToInt((CdlLOC *)parameter);

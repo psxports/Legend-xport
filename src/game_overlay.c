@@ -24,10 +24,12 @@ extern uint32 sub_8005DFE4(uint32 mode);
 extern uint32 sub_8005B278(uint32 mode);
 extern uint32 sub_8005E648(uint32 environment);
 extern uint32 sub_8005E814(uint32 environment);
-extern uint32 sub_8005E5D8(uint32 ordering);
 
+#if 0 /* Retired card events */
 static const uint32 card_events[8] = {0x80071748u, 0x8007174Cu, 0x80071754u, 0x8007175Cu, 0x800717B0u, 0x800717B4u, 0x800717BCu, 0x800717C8u};
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 static void overlay7_card_path(uint32 channel)
 {
     channel = (uint16)channel;
@@ -38,7 +40,9 @@ static void overlay7_card_path(uint32 channel)
     w_u8(0x800D0B27u, (channel & 15u) + '0');
     w_u8(0x800D0B28u, ':');
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA390(void)
 {
     static const uint32 specifications[4] = {4u, 0x8000u, 256u, 0x2000u};
@@ -55,7 +59,9 @@ uint32 sub_800CA390(void)
     xport_bios_start_card();
     return _bu_init();
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA4F8(void)
 {
     uint32 i, result = 0;
@@ -63,7 +69,9 @@ uint32 sub_800CA4F8(void)
         result = (uint32)EnableEventPSX(r_u32(card_events[i]));
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 void sub_800CA590(void)
 {
     uint32 i;
@@ -72,7 +80,9 @@ void sub_800CA590(void)
         CloseEventPSX(r_u32(card_events[i]));
     xport_bios_exit_critical();
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 static uint32 overlay7_poll_events(uint32 first)
 {
     uint32 i;
@@ -81,14 +91,18 @@ static uint32 overlay7_poll_events(uint32 first)
             if (TestEvent(r_u32(card_events[first + i])) == 1)
                 return i;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 static void overlay7_clear_events(uint32 first)
 {
     uint32 i;
     for (i = 0; i < 4u; ++i)
         TestEvent(r_u32(card_events[first + i]));
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 static sint32 overlay7_card_ready(void)
 {
     sint32 status;
@@ -129,18 +143,24 @@ static sint32 overlay7_card_ready(void)
         sub_8005B278(0);
     }
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA338(uint32 channel)
 {
     overlay7_card_path(channel);
     return 58;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA778(void)
 {
     return overlay7_poll_events(0);
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA880(void)
 {
     uint32 i, result = 0;
@@ -148,12 +168,16 @@ uint32 sub_800CA880(void)
         result = (uint32)TestEvent(r_u32(card_events[i]));
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA930(void)
 {
     return (uint32)overlay7_card_ready();
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 static void overlay7_load_bytes(uint32 source, uint32 destination, uint32 count)
 {
     uint32 i;
@@ -164,7 +188,9 @@ static void overlay7_load_bytes(uint32 source, uint32 destination, uint32 count)
         w_u8(destination + i, r_u8(source + offset));
     }
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CB8F8(uint32 channel)
 {
     uint32 buffer, source, i, attempt, handle, sum;
@@ -213,6 +239,7 @@ uint32 sub_800CB8F8(uint32 channel)
     sub_80011AF8(buffer);
     return 0;
 }
+#endif
 
 uint32 sub_800D04E8(void)
 {

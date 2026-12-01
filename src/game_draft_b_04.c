@@ -8,9 +8,8 @@ extern uint32 sub_8005D138(uint32 angles, uint32 matrix);
 extern uint32 sub_8005D3C8(uint32 angles, uint32 matrix);
 extern uint32 sub_8005D658(uint32 angles, uint32 matrix);
 extern uint32 sub_8005CC48(uint32 matrix, uint32 input, uint32 output);
-extern uint32 sub_8005CF68(uint32 matrix);
 extern uint32 sub_8005CDA8(uint32 input, uint32 output);
-extern uint32 sub_800449A0(uint32 handle);
+extern void sub_800449A0(uint32 handle);
 extern uint32 sub_80023B78(void);
 extern uint32 sub_8005EEB8(uint32 packet, uint32 draw, uint32 dither, uint32 page, uint32 window);
 
@@ -33,7 +32,7 @@ static void b04_rotate_columns(uint32 source, uint32 destination)
     }
 }
 
-void sub_8001DEB0(uint32 object)
+static void render_unlit_mesh(uint32 object, uint32 *cleanup_hint)
 {
     uint32 once = 1, visible = r_u16(object + 90), result = 0, i, geometry, parent, radius, depth;
     do
@@ -69,6 +68,8 @@ void sub_8001DEB0(uint32 object)
         for (i = 0; i != 3; ++i)
             w_u32(0x1F800028u + 4 * i, r_u32(object + 8 + 4 * i) - r_u32(0x800BBFC4u + 4 * i));
         result = sub_8005CC48(0x800BBFDCu, 0x1F800028u, object + 64);
+        if (cleanup_hint)
+            *cleanup_hint = object + 64;
         if (geometry && visible)
         {
             depth = r_u32(object + 72);
@@ -105,7 +106,10 @@ void sub_8001DEB0(uint32 object)
                                 for (i = 0; i != 5; ++i)
                                     draft_gte_control(i, r_u32(0x1F800000u + 4 * i));
                             }
-                            sub_8005A7FC(r_u32(geometry), r_u32(geometry + 12), r_u32(geometry + 4), r_u32(object + 164));
+                            uint32 normals = r_u32(geometry + 4);
+                            sub_8005A7FC(r_u32(geometry), r_u32(geometry + 12), normals, r_u32(object + 164));
+                            if (cleanup_hint)
+                                *cleanup_hint = normals;
                         }
                     }
                 }
@@ -115,14 +119,27 @@ void sub_8001DEB0(uint32 object)
     } while (object);
 }
 
+void sub_8001DEB0(uint32 object)
+{
+    FUNCTION_MARKER(0x8001DEB0, "SLES_007.30");
+    render_unlit_mesh(object, 0);
+}
+
+void legend_render_unlit_for_region_check(uint32 object, uint32 *cleanup_hint)
+{
+    render_unlit_mesh(object, cleanup_hint);
+}
+
 void sub_800485D0(uint32 ordering)
 {
-    uint32 selected = r_u16(0x800717F8u), bands, owner, level, height, offset = 0;
-    sint32 angle, top, length, start[3], end[3], i;
-    if (selected == 0xFFFFu)
+    FUNCTION_MARKER(0x800485D0, "SLES_007.30");
+    uint32 selected = r_u16(0x800717F8), bands, owner, level, height, offset = 0;
+    uint32 top, length, scale, packet, tag;
+    sint32 angle, span, y, start[3], end[3], i;
+    if (selected == 0xFFFF)
         return;
-    bands = r_u32(0x800689A4u + 4 * selected);
-    angle = r_u16(0x800BBFD4u) & 0xFFFu;
+    angle = r_u16(0x800BBFD4) & 0xFFF;
+    bands = r_u32(0x800689A4 + 4 * selected);
     if (angle >= 0x801)
         angle = (sint16)(angle | 0xF000);
     angle = (angle >> 1) - (angle >> 2);
@@ -130,49 +147,51 @@ void sub_800485D0(uint32 ordering)
         angle = -96;
     if (angle >= 129)
         angle = 128;
+    owner = r_u16(0x800BC0CC);
+    level = owner == 0xFFFF ? 0 : r_u8(r_u32(0x80071704) + 14 * owner + 9);
     top = -angle - 96;
-    owner = r_u16(0x800BC0CCu);
-    level = owner == 0xFFFFu ? 0 : r_u8(r_u32(0x80071704u) + 14 * owner + 9);
-    height = r_u8(r_u32(0x80071A1Cu) + level);
-    while ((length = (sint16)r_u16(bands + offset)) != 0)
+    length = r_u16(bands);
+    height = r_u8(r_u32(0x80071A1C) + level);
+    while ((uint16)length)
     {
-        uint32 packet;
-        if (top >= (sint32)height)
+        y = (sint16)top;
+        span = (sint16)length;
+        if (y >= (sint32)height)
             break;
+        scale = r_u32(0x800718F4);
         for (i = 0; i != 3; ++i)
+            start[i] = (sint16)((uint32)r_s16(bands + offset + 2 + 2 * i) * scale) >> 7;
+        for (i = 0; i != 3; ++i)
+            end[i] = (sint16)((uint32)r_s16(bands + offset + 8 + 2 * i) * scale) >> 7;
+        if (y + span > 0)
         {
-            start[i] = (sint16)((uint32)(sint32)(sint16)r_u16(bands + offset + 2 + 2 * i) * r_u16(0x800718F4u)) >> 7;
-            end[i] = (sint16)((uint32)(sint32)(sint16)r_u16(bands + offset + 8 + 2 * i) * r_u16(0x800718F4u)) >> 7;
-        }
-        if (top + length > 0)
-        {
-            if (top < 0)
+            if (y < 0)
             {
-                sint32 skip = -top;
-                /* TODO: Malformed band division follows the guest BREAK path */
-                if (!length)
-                    abort();
+                sint32 skip = -y;
+                /* Here span is positive and greater than skip */
                 for (i = 0; i != 3; ++i)
-                    start[i] += (sint32)((uint32)(end[i] - start[i]) * (uint32)skip) / length;
-                length -= skip;
+                    start[i] += (end[i] - start[i]) * skip / span;
+                length -= 0 - top;
                 top = 0;
+                y = 0;
+                span = (sint16)length;
             }
-            if ((sint32)height < top + length)
+            if ((sint32)height < y + span)
             {
                 sint32 part = (sint16)(height - top);
-                if (!length)
-                    abort();
+                /* The clipping condition guarantees a positive span */
                 for (i = 0; i != 3; ++i)
-                    end[i] = start[i] + (sint32)((uint32)(end[i] - start[i]) * (uint32)part) / length;
+                    end[i] = start[i] + (end[i] - start[i]) * part / span;
                 length = height - top;
             }
-            if (length)
+            if ((uint16)length)
             {
-                packet = r_u32(0x80071680u);
-                w_u32(0x80071680u, packet + 40);
+                packet = r_u32(0x80071680);
+                w_u32(0x80071680, packet + 40);
                 if (start[0] == end[0] && start[1] == end[1] && start[2] == end[2])
                 {
                     w_u8(packet + 3, 3);
+                    tag = r_u32(packet);
                     w_u8(packet + 7, 96);
                     w_u16(packet + 8, 0);
                     w_u16(packet + 10, top);
@@ -184,28 +203,40 @@ void sub_800485D0(uint32 ordering)
                 else
                 {
                     w_u8(packet + 3, 8);
+                    tag = r_u32(packet);
                     w_u8(packet + 7, 56);
-                    for (i = 0; i != 4; ++i)
-                    {
-                        w_u16(packet + 8 + 8 * i, (i & 1) ? 384 : 0);
-                        w_u16(packet + 10 + 8 * i, i < 2 ? top : top + length);
-                        w_u8(packet + 4 + 8 * i, i < 2 ? start[0] : end[0]);
-                        w_u8(packet + 5 + 8 * i, i < 2 ? start[1] : end[1]);
-                        w_u8(packet + 6 + 8 * i, i < 2 ? start[2] : end[2]);
-                    }
+                    w_u16(packet + 16, 384);
+                    w_u16(packet + 8, 0);
+                    w_u16(packet + 10, top);
+                    w_u16(packet + 18, top);
+                    w_u16(packet + 24, 0);
+                    w_u16(packet + 26, top + length);
+                    w_u16(packet + 32, 384);
+                    w_u16(packet + 34, top + length);
+                    for (i = 0; i != 3; ++i)
+                        w_u8(packet + 4 + i, start[i]);
+                    for (i = 0; i != 3; ++i)
+                        w_u8(packet + 12 + i, start[i]);
+                    for (i = 0; i != 3; ++i)
+                        w_u8(packet + 20 + i, end[i]);
+                    for (i = 0; i != 3; ++i)
+                        w_u8(packet + 28 + i, end[i]);
                 }
-                w_u32(packet, (r_u32(packet) & 0xFF000000u) | (r_u32(ordering) & 0xFFFFFFu));
-                w_u32(ordering, (r_u32(ordering) & 0xFF000000u) | (packet & 0xFFFFFFu));
+                w_u32(packet, (tag & 0xFF000000) | (r_u32(ordering) & 0xFFFFFF));
+                w_u32(ordering, (r_u32(ordering) & 0xFF000000) | (packet & 0xFFFFFF));
             }
         }
-        offset += 14;
+        offset = (offset + 14) & 0x1FFFF;
         top += length;
+        length = r_u16(bands + offset);
     }
 }
 
 void sub_8003076C(void)
 {
+    FUNCTION_MARKER(0x8003076C, "SLES_007.30");
     uint32 counter = r_u16(0x80071744u), particles = r_u32(0x80071530u), packet, i, j, slot;
+    uint32 camera_x, camera_z, angle_x, angle_z, page, total;
     sint32 fade = 64;
     if (!counter)
         return;
@@ -214,10 +245,12 @@ void sub_8003076C(void)
         w_u16(0x80071A28u, sub_8004496C());
         sub_8004486C(1, r_u16(0x80071A28u), r_u8(0x80071998u), 1548, 16000, 512);
     }
+    counter = r_u16(0x80071744u);
     if (counter < 64)
         fade = counter;
-    if ((sint32)r_u16(0x800718B0u) - 64 < (sint32)counter)
-        fade = r_u16(0x800718B0u) - counter;
+    total = r_u16(0x800718B0u);
+    if ((sint32)total - 64 < (sint32)counter)
+        fade = (sint32)total - (sint32)counter;
     counter = (uint16)(counter + 1);
     w_u16(0x80071744u, counter);
     if (fade >= 61 && r_u16(0x800715CCu) < 24)
@@ -225,7 +258,7 @@ void sub_8003076C(void)
         sub_80023B78();
         sub_80023B78();
     }
-    if (!(counter & 511u))
+    if (!(r_u16(0x80071744u) & 511u))
     {
         w_u16(0x8007155Cu, 170);
         w_u16(0x8007156Cu, 170);
@@ -235,28 +268,35 @@ void sub_8003076C(void)
     }
     if (fade != 64)
         sub_8004486C(2, r_u16(0x80071A28u), 0, 0, (uint16)(fade * 200), 512);
-    if (counter == r_u16(0x800718B0u))
+    if (r_u16(0x80071744u) == r_u16(0x800718B0u))
     {
+        counter = r_u16(0x80071A28u);
         w_u16(0x80071744u, 0);
-        sub_800449A0(r_u16(0x80071A28u));
+        sub_800449A0(counter);
         sub_8004486C(4, r_u16(0x80071A28u), 0, 0, 0, 0);
     }
-    w_u32(0x1F800028u, r_u32(0x800BC050u));
+    camera_x = r_u32(0x800BC050u);
+    camera_z = r_u32(0x800BC058u);
     w_u32(0x1F80002Cu, 0);
-    w_u32(0x1F800030u, r_u32(0x800BC058u));
+    w_u32(0x1F800028u, camera_x);
+    w_u32(0x1F800030u, camera_z);
     sub_8005CC48(0x800AFE80u, 0x1F800028u, 0x1F800028u);
+    camera_x = r_u32(0x1F800028u);
     w_u16(0x1F800022u, 0);
-    w_u16(0x1F800020u, r_u16(0x800BBFD4u));
-    w_u16(0x1F800024u, r_u16(0x800BBFD8u));
-    w_u32(0x1F800028u, (sint32)r_u32(0x1F800028u) >> 3);
-    w_u32(0x1F800030u, (sint32)r_u32(0x1F800030u) >> 3);
+    w_u32(0x1F800028u, (sint32)camera_x >> 3);
+    camera_z = r_u32(0x1F800030u);
+    angle_z = r_u16(0x800BBFD8u);
+    angle_x = r_u16(0x800BBFD4u);
+    w_u32(0x1F800030u, (sint32)camera_z >> 3);
+    w_u16(0x1F800024u, angle_z);
+    w_u16(0x1F800020u, angle_x);
     sub_8005D138(0x1F800020u, 0x1F800000u);
     for (j = 0; j != 5; ++j)
         draft_gte_control(j, r_u32(0x1F800000u + 4 * j));
     packet = r_u32(0x80071680u);
     for (i = 0; i != 75; ++i, particles += 40, packet += 20)
     {
-        uint32 color = 255u - ((sint32)r_u32(particles + 8) >> 1);
+        uint32 color;
         w_u8(packet + 3, 4);
         w_u8(packet + 7, 34);
         draft_gte_control(5, r_u32(particles) - 256);
@@ -265,23 +305,25 @@ void sub_8003076C(void)
         for (j = 0; j != 6; ++j)
             draft_gte_data(j, r_u32(particles + 16 + 4 * j));
         draft_gte_command(0x280030u);
+        color = 255u - (uint32)((sint32)r_u32(particles + 8) >> 1);
         if (color > (uint32)fade)
             color = fade;
         color >>= 1;
         w_u8(packet + 4, (uint8)color >> 1);
         w_u8(packet + 5, color);
         w_u8(packet + 6, color);
-        w_u32(particles + 4, ((uint16)r_u32(particles + 4) + 80u) & 511u);
-        w_u32(particles + 8, ((uint16)r_u32(particles + 8) - r_u32(0x1F800030u)) & 511u);
-        w_u32(particles, ((uint16)r_u32(particles) - r_u32(0x1F800028u)) & 511u);
+        w_u32(particles + 4, (r_u32(particles + 4) + 80u) & 511u);
+        w_u32(particles + 8, (r_u32(particles + 8) - r_u32(0x1F800030u)) & 511u);
+        w_u32(particles, (r_u32(particles) - r_u32(0x1F800028u)) & 511u);
         for (j = 0; j != 3; ++j)
             w_u32(packet + 8 + 4 * j, draft_gte_read(12 + j));
         slot = r_u32(0x8007184Cu) + 1024;
         w_u32(packet, (r_u32(packet) & 0xFF000000u) | (r_u32(slot) & 0xFFFFFFu));
         w_u32(slot, (r_u32(slot) & 0xFF000000u) | (packet & 0xFFFFFFu));
     }
+    page = r_u16(0x80071782u);
     w_u32(0x80071680u, packet + 40);
-    sub_8005EEB8(packet, 1, 1, r_u16(0x80071782u), 0);
+    sub_8005EEB8(packet, 1, 1, page, 0);
     slot = r_u32(0x8007184Cu) + 1024;
     w_u32(packet, (r_u32(packet) & 0xFF000000u) | (r_u32(slot) & 0xFFFFFFu));
     w_u32(slot, (r_u32(slot) & 0xFF000000u) | (packet & 0xFFFFFFu));
@@ -289,7 +331,9 @@ void sub_8003076C(void)
 
 uint32 sub_8002FC3C(void)
 {
+    FUNCTION_MARKER(0x8002FC3C, "SLES_007.30");
     uint32 particles = r_u32(0x80071530u), packet, i, j, uv[4], page, clut;
+    uint32 camera_x, camera_y, camera_z, angle;
     sint32 brightness = (sint16)r_u16(0x8007188Cu), delta = (sint16)r_u16(0x800716E8u);
     if (!brightness && !delta)
         return 0;
@@ -313,16 +357,23 @@ uint32 sub_8002FC3C(void)
             w_u16(0x800716E8u, 0);
         }
     }
-    w_u32(0x1F800028u, (uint32)(sint32)(sint16)r_u16(0x80071804u) + r_u32(0x800BC050u));
-    w_u32(0x1F80002Cu, r_u32(0x800BC054u));
-    w_u32(0x1F800030u, r_u32(0x800BC058u));
+    camera_x = (uint32)(sint32)r_s16(0x80071804u) + r_u32(0x800BC050u);
+    camera_y = r_u32(0x800BC054u);
+    camera_z = r_u32(0x800BC058u);
+    w_u32(0x1F800028u, camera_x);
+    w_u32(0x1F80002Cu, camera_y);
+    w_u32(0x1F800030u, camera_z);
     sub_8005CC48(0x800AFE80u, 0x1F800028u, 0x1F800028u);
-    w_u16(0x1F800020u, 0);
     w_u16(0x1F800022u, 0);
-    w_u16(0x1F800024u, (r_u16(0x800719D0u) << 6) & 4095u);
-    w_u32(0x1F800028u, (sint32)r_u32(0x1F800028u) >> 3);
-    w_u32(0x1F80002Cu, (sint32)r_u32(0x1F80002Cu) >> 3);
-    w_u32(0x1F800030u, (sint32)r_u32(0x1F800030u) >> 4);
+    w_u16(0x1F800020u, 0);
+    camera_x = r_u32(0x1F800028u);
+    camera_z = r_u32(0x1F800030u);
+    w_u32(0x1F800028u, (sint32)camera_x >> 3);
+    camera_y = r_u32(0x1F80002Cu);
+    w_u32(0x1F800030u, (sint32)camera_z >> 4);
+    angle = (r_u16(0x800719D0u) << 6) & 4095u;
+    w_u32(0x1F80002Cu, (sint32)camera_y >> 3);
+    w_u16(0x1F800024u, angle);
     sub_8005D138(0x1F800020u, 0x1F800000u);
     for (j = 0; j != 5; ++j)
         draft_gte_control(j, r_u32(0x1F800000u + 4 * j));
@@ -351,10 +402,12 @@ uint32 sub_8002FC3C(void)
         w_u8(packet + 4, color);
         w_u8(packet + 5, color);
         w_u8(packet + 6, color);
-        w_u32(particles + 4, (uint16)(r_u32(particles + 4) + 1 + (i & 3)));
-        w_u32(particles + 4, ((uint16)r_u32(particles + 4) - r_u32(0x1F80002Cu)) & 511u);
-        w_u32(particles + 8, ((uint16)r_u32(particles + 8) - r_u32(0x1F800030u)) & 511u);
-        w_u32(particles, ((uint16)r_u32(particles) - (i & 3) - r_u32(0x1F800028u)) & 511u);
+        camera_y = r_u32(particles + 4) + 1 + (i & 3);
+        w_u32(particles + 4, camera_y);
+        w_u32(particles + 4, (camera_y - r_u32(0x1F80002Cu)) & 511u);
+        w_u32(particles + 8, (r_u32(particles + 8) - r_u32(0x1F800030u)) & 511u);
+        camera_x = r_u32(0x1F800028u);
+        w_u32(particles, (r_u32(particles) - (i & 3) - camera_x) & 511u);
         w_u16(packet + 14, clut);
         w_u16(packet + 22, page);
         w_u8(packet + 20, uv[2]);
@@ -433,6 +486,7 @@ static void b04_remap_primitive(uint32 primitive, uint32 kind, const uint16 *tex
 
 uint32 sub_8002B358(uint32 image)
 {
+    FUNCTION_MARKER(0x8002B358, "SLES_007.30");
     uint16 skip, count16;
     uint32 count, bytes, allocation, cursor, vertices, i, j, entry;
     uint32 result = sub_8004E0A0((uint16)image);
@@ -451,12 +505,12 @@ uint32 sub_8002B358(uint32 image)
     allocation = sub_80011A98(bytes);
     w_u32(0x800716A4u, allocation);
     sub_8004DD18(allocation, bytes);
+    cursor = r_u32(0x800716A4u);
     w_u16(0x1F800020u, 0);
     w_u16(0x1F800022u, 0);
     w_u16(0x1F800024u, 2048);
     sub_8005D138(0x1F800020u, 0x1F800000u);
     sub_8005CF68(0x1F800000u);
-    cursor = allocation;
     for (i = 0; i != count; ++i)
     {
         uint32 vertex_count = r_u32(cursor + 24);
@@ -484,6 +538,7 @@ uint32 sub_8002B358(uint32 image)
     sub_8004DD18(0x80071644u, 4);
     bytes = 4 * r_u32(0x80071618u) * r_u32(0x80071644u);
     allocation = sub_80011A98(bytes);
+    bytes = 4 * r_u32(0x80071618u) * r_u32(0x80071644u);
     w_u32(0x800719B8u, allocation);
     sub_8004DD18(allocation, bytes);
     b04_read_local(&bytes, 4);
@@ -495,6 +550,7 @@ uint32 sub_8002B358(uint32 image)
     allocation = sub_80011A98(8u * count16);
     w_u32(0x800717B8u, allocation);
     sub_8004DD18(allocation, 8u * count16);
+    allocation = r_u32(0x800717B8u);
     for (i = 0; i != count16; ++i)
     {
         entry = allocation + 8 * i;
@@ -510,10 +566,12 @@ uint32 sub_8002B358(uint32 image)
 
 uint32 sub_80019BD4(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uint32 zscale, uint32 mode)
 {
+    FUNCTION_MARKER(0x80019BD4, "SLES_007.30");
     uint16 textures[64], texture_count, unexpected, vertex_count, normal_count, ignored;
     uint32 record = 0x800B0120u + 56 * (uint16)slot, vertices, normals = 0, bytes, primitives, cursor, result, i, j, radius = 0;
     static const uint32 stride[8] = {12, 16, 20, 28, 24, 28, 24, 28};
     uint32 scales[3] = {xscale, yscale, zscale};
+    mode = (uint16)mode;
     result = r_u32(record + 12);
     if (result)
         return result;
@@ -521,20 +579,26 @@ uint32 sub_80019BD4(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uin
     if ((sint32)result < 0)
         return result;
     b04_read_local(&texture_count, 2);
-    /* TODO: Malformed texture counts exceed the original local table */
+    /* Reject headers beyond the original local table */
     if (texture_count > 64)
         abort();
     if (texture_count)
         b04_read_local(textures, 2u * texture_count);
-    b04_read_local(&unexpected, 2);
+    result = sub_8004DD18(draft_local_address(&unexpected, sizeof(unexpected)), 2);
     if (unexpected)
-        return draft_unknown_return("80019BD4 nullsub"); /* TODO: Empty callback return carrier */
+    {
+        sub_8004E20C();
+        return result;
+    }
     for (i = 0; i != texture_count; ++i)
         textures[i] = sub_800127C8(textures[i], 0xFFFFu);
     b04_read_local(&vertex_count, 2);
     vertices = sub_80011A98(8u * vertex_count);
     if (!vertices)
-        return draft_unknown_return("80019BD4 allocation nullsub");
+    {
+        sub_8004E20C();
+        return 0;
+    }
     w_u16(0x1F800020u, 0);
     w_u16(0x1F800022u, 0);
     w_u16(0x1F800024u, 2048);
@@ -544,14 +608,20 @@ uint32 sub_80019BD4(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uin
     for (i = 0; i != vertex_count; ++i)
     {
         uint32 vertex = vertices + 8 * i;
+        sint32 products[3], magnitude;
         sub_8005CDA8(vertex, 0x1F800028u);
         for (j = 0; j != 3; ++j)
+            products[j] = (sint32)(scales[j] * r_u32(0x1F800028 + 4 * j));
+        for (j = 0; j != 3; ++j)
+            w_u32(0x1F800028 + 4 * j, products[j]);
+        for (j = 0; j != 3; ++j)
+            w_u32(0x1F800028 + 4 * j, products[j] / 128);
+        w_u16(vertex, 0u - r_u16(0x1F800028));
+        w_u16(vertex + 2, r_u16(0x1F80002C));
+        w_u16(vertex + 4, r_u16(0x1F800030));
+        for (j = 0; j != 3; ++j)
         {
-            sint32 product = (sint32)(scales[j] * r_u32(0x1F800028u + 4 * j));
-            sint32 scaled = product / 128, component, magnitude;
-            w_u32(0x1F800028u + 4 * j, scaled);
-            component = (sint16)(j ? scaled : 0u - (uint32)scaled);
-            w_u16(vertex + 2 * j, component);
+            sint32 component = r_s16(vertex + 2 * j);
             magnitude = component < 0 ? -component : component;
             if (radius < (uint32)magnitude)
                 radius = magnitude;
@@ -577,7 +647,7 @@ uint32 sub_80019BD4(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uin
     b04_read_local(&bytes, 4);
     primitives = sub_80011A98(bytes);
     sub_8004DD18(primitives, bytes);
-    /* TODO: Empty original callback has no host side effect */
+    sub_8004E20C();
     w_u32(record, vertices);
     w_u32(record + 4, normals);
     w_u32(record + 12, primitives);
@@ -589,7 +659,6 @@ uint32 sub_80019BD4(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uin
     {
         uint32 header = r_u32(cursor), kind = header & 7u, count = header >> 16;
         cursor += 4;
-        /* TODO: Texture indices refer to the local remapping table; unspecified entries need input constraints */
         for (i = 0; i != count; ++i, cursor += stride[kind])
             b04_remap_primitive(cursor, kind, textures, 0);
     }
@@ -598,9 +667,10 @@ uint32 sub_80019BD4(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uin
 
 uint32 sub_8004AD78(void)
 {
-    static const uint32 addresses[] = {0x800BF928u, 0x800BF92Au, 0x800BF92Cu, 0x800BF92Eu, 0x800AEA94u, 0x800AEA8Cu, 0x800AEA92u, 0x800AEA9Cu, 0x800AEA9Au, 0x800AEA8Eu, 0x800AEA90u, 0x800BF938u, 0x800AEA9Eu, 0x800BF93Au, 0x800AEAA0u, 0x800BF93Cu, 0x800AEAA2u, 0x800BF93Eu};
+    FUNCTION_MARKER(0x8004AD78, "SLES_007.30");
+    static const uint32 addresses[] = {0x800BF928, 0x800BF92A, 0x800BF92C, 0x800BF92E, 0x800AEA94, 0x800AEA8C, 0x800AEA92, 0x800AEA9C, 0x800AEA9A, 0x800AEA8E, 0x800AEA90, 0x800BF938, 0x800AEA9E, 0x800BF93A, 0x800AEAA0, 0x800BF93C, 0x800AEAA2, 0x800BF93E};
     static const uint16 values[] = {1200, 1200, 1200, 1200, 11, 7, 7, 7, 65, 8, 8, 1000, 21, 800, 8, 1000, 21, 800};
-    static const uint32 locations[] = {0x800AFB1Cu, 0x800AFB1Au, 0x800AFB18u, 0x800AFB24u, 0x800AFB22u, 0x800AFB20u, 0x800AFB4Cu, 0x800AFB4Au, 0x800AFB48u, 0x800AFB3Cu, 0x800AFB3Au, 0x800AFB38u, 0x800AFB44u, 0x800AFB42u, 0x800AFB40u, 0x800AFB54u, 0x800AFB52u, 0x800AFB50u};
+    static const uint32 locations[] = {0x800AFB1C, 0x800AFB1A, 0x800AFB18, 0x800AFB24, 0x800AFB22, 0x800AFB20, 0x800AFB4C, 0x800AFB4A, 0x800AFB48, 0x800AFB3C, 0x800AFB3A, 0x800AFB38, 0x800AFB44, 0x800AFB42, 0x800AFB40, 0x800AFB54, 0x800AFB52, 0x800AFB50};
     static const uint16 slots[] = {82, 84, 83, 85, 86, 87, 88, 89, 90, 91, 92};
     uint32 i;
     sub_800456A8(1, 700);

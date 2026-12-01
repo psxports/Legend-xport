@@ -11,6 +11,7 @@ extern uint32 sub_800233BC(uint32, uint32, uint32, uint32);
 
 uint32 sub_8003FC28(uint32 node)
 {
+    FUNCTION_MARKER(0x8003FC28, "SLES_007.30");
     uint32 index, child;
     sub_80011AF8(r_u32(node + 20));
     sub_80011AF8(r_u32(node + 28));
@@ -28,6 +29,7 @@ uint32 sub_8003FC28(uint32 node)
 
 uint32 sub_80040314(uint32 actor)
 {
+    FUNCTION_MARKER(0x80040314, "SLES_007.30");
     uint32 descriptor = 0x800BFD10 + 40 * r_u16(actor + 80);
     uint32 count = r_u16(descriptor), first = r_u16(descriptor + 2);
     uint32 bone = r_u32(r_u32(actor)) + 168, index = 0, angle;
@@ -38,7 +40,7 @@ uint32 sub_80040314(uint32 actor)
     while (index < count)
     {
         angle = sub_80011B8C() & 4095;
-        sub_8002837C(bone + 8, (uint16)(first + index), angle, r_u16(descriptor + 28) - 1, 100, 25);
+        sub_8002837C(bone + 8, first + index, angle, r_u16(descriptor + 28) - 1, 100, 25);
         bone += 168;
         index = (uint16)(index + 1);
     }
@@ -47,6 +49,7 @@ uint32 sub_80040314(uint32 actor)
 
 uint32 sub_80040428(uint32 actor)
 {
+    FUNCTION_MARKER(0x80040428, "SLES_007.30");
     uint32 offset = 40 * r_u16(actor + 80);
     uint32 bone = r_u32(r_u32(actor)) + 168, count = r_u16(0x800BFD10 + offset), index = 0;
     if (!count)
@@ -62,6 +65,7 @@ uint32 sub_80040428(uint32 actor)
 
 uint32 sub_800404EC(uint32 actor)
 {
+    FUNCTION_MARKER(0x800404EC, "SLES_007.30");
     sint32 min_x = 1000000, max_x = -1000000, min_z = 1000000, max_z = -1000000, min_y = 1000000;
     uint32 count = r_u16(0x800BFD10 + 40 * r_u16(actor + 80));
     uint32 mesh = r_u32(r_u32(actor)), bone = mesh + 176, index = 0, xspan, zspan, height, position[4];
@@ -102,6 +106,7 @@ uint32 sub_800404EC(uint32 actor)
 
 uint32 sub_800409E8(void)
 {
+    FUNCTION_MARKER(0x800409E8, "SLES_007.30");
     if (r_u16(0x800715C8) < 901)
         return r_u16(0x80068804 + 2 * (sub_80011B8C() & 15));
     return r_u16(0x80068824 + 2 * (sub_80011B8C() & 3));
@@ -109,6 +114,7 @@ uint32 sub_800409E8(void)
 
 uint32 sub_80040A50(uint32 mesh)
 {
+    FUNCTION_MARKER(0x80040A50, "SLES_007.30");
     if ((sub_80011B8C() & 63) < 33 && r_u16(0x800715C8) < 901)
         return 1;
     return sub_800233BC(mesh + 8, mesh + 8, (uint16)sub_800409E8(), 24);
@@ -116,6 +122,7 @@ uint32 sub_80040A50(uint32 mesh)
 
 uint32 sub_800411A0(uint32 actor, uint32 selected)
 {
+    FUNCTION_MARKER(0x800411A0, "SLES_007.30");
     uint16 first = (uint16)(selected - 1), used = 1, index, entry;
     uint32 descriptor = 0x800BFD10 + 40 * r_u16(actor + 80);
     uint32 count = r_u16(descriptor), storage = sub_80011A98(256), bone, removed, current, parent;
@@ -166,6 +173,7 @@ uint32 sub_800411A0(uint32 actor, uint32 selected)
 
 void sub_8004148C(uint32 actor)
 {
+    FUNCTION_MARKER(0x8004148C, "SLES_007.30");
     uint32 kind = r_u16(actor + 222), mesh = r_u32(r_u32(actor));
     if (kind == 20)
         sub_80022C40(mesh + 344, mesh + 8, -6000, -6000, 0, 0, -848, 0, 2288);

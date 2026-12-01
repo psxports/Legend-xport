@@ -4,6 +4,7 @@
 
 void sub_80033CD8(uint32 actor, uint32 player, uint32 kind, uint32 count)
 {
+    FUNCTION_MARKER(0x80033CD8, "SLES_007.30");
     static const uint16 score[4] = {400, 200, 600, 300};
     static const uint8 weapon[8] = {2, 1, 3, 4, 5, 6, 7, 8};
     uint32 address, value;
@@ -22,8 +23,10 @@ void sub_80033CD8(uint32 actor, uint32 player, uint32 kind, uint32 count)
         sub_800528E8(actor, weapon[kind - 11u], (uint16)count);
     else if (kind == 19u)
     {
-        value = (r_u8(actor + 280u) + 1u) & 255u;
-        w_u8(actor + 280u, value >= 10u ? 9u : value);
+        w_u8(actor + 280u, r_u8(actor + 280u) + 1u);
+        value = r_u8(actor + 280u);
+        if (value >= 10u)
+            w_u8(actor + 280u, 9u);
     }
     else if (kind == 20u)
     {
@@ -34,7 +37,8 @@ void sub_80033CD8(uint32 actor, uint32 player, uint32 kind, uint32 count)
 
 uint32 sub_80033E98(uint32 actor, uint32 distances, uint32 limit)
 {
-    uint32 i, player, distance, angle, mesh;
+    FUNCTION_MARKER(0x80033E98, "SLES_007.30");
+    uint32 i, player, distance, angle, mesh, animation, flags, sound;
     for (i = 0u; i < 2u; ++i)
     {
         player = 0x800AFEC0u + 288u * i;
@@ -46,12 +50,15 @@ uint32 sub_80033E98(uint32 actor, uint32 distances, uint32 limit)
         mesh = r_u32(actor);
         angle = sub_80046B84(r_u32(mesh + 8u) - r_u32(player), r_u32(mesh + 16u) - r_u32(player + 8u), distance);
         sub_80046D0C((uint32)(sint32)(sint16)(r_u16(player + 18u) - angle));
+        animation = r_u16(player + 92u);
         w_u16(player + 18u, angle);
-        if (r_u16(player + 92u) != 8u)
+        if (animation != 8u)
             continue;
         sub_80033CD8(player, i, r_u16(actor + 102u), r_u16(actor + 104u));
-        w_u16(player + 232u, r_u16(player + 232u) & 65534u);
-        sub_800502F4(r_u8(player + 212u));
+        flags = r_u16(player + 232u);
+        sound = r_u8(player + 212u);
+        w_u16(player + 232u, flags & 65534u);
+        sub_800502F4(sound);
         sub_800502F4(r_u16(actor + 102u) + 3u);
         return i + 1u;
     }
@@ -60,6 +67,7 @@ uint32 sub_80033E98(uint32 actor, uint32 distances, uint32 limit)
 
 uint32 sub_80032D0C(uint32 region, uint32 unused, uint32 fallback)
 {
+    FUNCTION_MARKER(0x80032D0C, "SLES_007.30");
     uint32 i, difference = fallback, best = 32000u;
 
     for (i = 0u; i < 2u; ++i)
@@ -78,15 +86,7 @@ uint32 sub_80032D0C(uint32 region, uint32 unused, uint32 fallback)
 
 uint32 sub_80032D9C(uint32 region, uint32 threshold, uint32 fallback)
 {
+    FUNCTION_MARKER(0x80032D9C, "SLES_007.30");
     uint32 kind = r_u8(r_u32(0x80071704u) + 14u * (uint16)region + 9u);
     return (sint16)sub_80032D0C(kind, threshold, fallback) >= (sint16)threshold;
-}
-
-uint32 legend_pickup_region_check(uint32 region, uint32 threshold)
-{
-    uint32 fallback = 0u;
-    /* TODO: Recover the incoming a2 carrier when both players are inactive */
-    if (!r_u8(0x800AFFB0u) && !r_u8(0x800B00D0u))
-        fallback = draft_unknown_argument("sub_80032D9C", 2u);
-    return sub_80032D9C(region, threshold, fallback);
 }

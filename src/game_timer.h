@@ -4,6 +4,7 @@
 void legend_timer_init(void);
 void legend_timer_display(const DISPENV *environment, uint32 video_mode);
 void legend_timer_poll(void);
+void legend_timer_reseed(void);
 uint32 legend_timer_set(uint32 counter, uint32 target, uint32 mode);
 uint32 legend_timer_get(uint32 counter);
 uint32 legend_timer_start(uint32 counter);

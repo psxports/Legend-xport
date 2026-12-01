@@ -1,6 +1,7 @@
 #include "psx.h"
 #include "xport.h"
 #include "game_draft_signatures.h"
+#include <stdlib.h>
 
 static uint32 homing_project(void)
 {
@@ -12,6 +13,7 @@ static uint32 homing_project(void)
 
 uint32 sub_80017828(uint32 position, uint32 texture, uint32 scale_shift, uint32 blend, uint32 red, uint32 green, uint32 blue, uint32 flip)
 {
+    FUNCTION_MARKER(0x80017828u, "SLES_007.30");
     uint32 metadata, packet, x, width, height, depth, ot;
     uint32 shift = scale_shift & 31;
     w_u32(0x1F800030, r_u32(position + 8) - r_u32(0x800BBFCC));
@@ -85,6 +87,7 @@ uint32 sub_80017828(uint32 position, uint32 texture, uint32 scale_shift, uint32 
 
 uint32 sub_8002A498(uint32 position, uint32 sprite, uint32 flip, uint32 blend, uint32 fade, uint32 red, uint32 green, uint32 blue)
 {
+    FUNCTION_MARKER(0x8002A498, "SLES_007.30");
     uint32 node = sub_80032EF0(), words[4], i;
     if (!node)
         return 46;
@@ -105,6 +108,7 @@ uint32 sub_8002A498(uint32 position, uint32 sprite, uint32 flip, uint32 blend, u
 
 uint32 sub_8003B900(uint32 node)
 {
+    FUNCTION_MARKER(0x8003B900, "SLES_007.30");
     uint32 fade = r_u16(node + 32), colors[3], product, i, result;
     for (i = 0; i < 3; ++i)
     {
@@ -124,6 +128,7 @@ uint32 sub_8003B900(uint32 node)
 
 uint32 sub_8003CB64(uint32 node)
 {
+    FUNCTION_MARKER(0x8003CB64, "SLES_007.30");
     uint32 timer = r_u16(node + 110), mesh, collision, proximity[8], address;
     uint32 active, kind, sprite, red, green, blue, flip, angle, player;
     sint32 turn, vertical, speed;
@@ -136,7 +141,9 @@ uint32 sub_8003CB64(uint32 node)
     mesh = r_u32(node + 12);
     address = draft_local_address(proximity, sizeof(proximity));
     sub_80051F74(mesh + 8, address);
+    mesh = r_u32(node + 12);
     sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
+    mesh = r_u32(node + 12);
     sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
     active = !(r_u16(0x800719D0) & 1);
     collision = r_u32(node + 72);
@@ -147,16 +154,21 @@ uint32 sub_8003CB64(uint32 node)
             sub_8003B314(node);
             return sub_80032FD0(node);
         }
+        angle = r_u16(node + 94);
         w_u16(node + 104, 300);
-        w_u16(node + 94, (r_u16(node + 94) + 2048) & 4095);
+        w_u16(node + 94, (angle + 2048) & 4095);
     }
     if (r_u16(node + 118))
     {
+        mesh = r_u32(node + 12);
         sub_8003CA28(mesh + 8, node + 76);
+        mesh = r_u32(node + 12);
         sub_8001FCE8(mesh + 8, node + 76);
+        mesh = r_u32(node + 12);
         angle = sub_80046C98(mesh + 8, node + 76);
         if (!(r_u16(0x800719D0) & 1))
-            w_u16(node + 94, sub_8001F8E0((uint32)(sint32)(sint16)r_u16(node + 94), (uint32)(sint32)(sint16)angle, 2));
+            w_u16(node + 94, sub_8001F8E0(r_s16(node + 94), (sint16)angle, 2));
+        mesh = r_u32(node + 12);
         vertical = (sint16)r_u16(node + 106);
         if ((sint32)r_u32(node + 80) < (sint32)r_u32(mesh + 12))
         {
@@ -165,7 +177,7 @@ uint32 sub_8003CB64(uint32 node)
         }
         else if (vertical < 128)
             w_u16(node + 106, vertical + 8);
-        turn = (sint16)sub_80046D0C((uint32)(sint32)(sint16)(r_u16(node + 94) - angle));
+        turn = (sint16)sub_80046D0C((sint16)(r_u16(node + 94) - angle));
         if (turn < 0)
             turn = -turn;
         if (turn < 1025)
@@ -182,8 +194,10 @@ uint32 sub_8003CB64(uint32 node)
                 w_u16(node + 104, speed - 1);
         }
     }
-    sub_80031088(mesh + 8, (uint32)(sint32)(sint16)r_u16(node + 94), (uint32)(sint32)(sint16)r_u16(node + 104));
-    w_u32(mesh + 12, r_u32(mesh + 12) + (uint32)(sint32)(sint16)r_u16(node + 106));
+    mesh = r_u32(node + 12);
+    sub_80031088(mesh + 8, r_s16(node + 94), r_s16(node + 104));
+    mesh = r_u32(node + 12);
+    w_u32(mesh + 12, r_u32(mesh + 12) + r_s16(node + 106));
     kind = r_u16(node + 112);
     w_u16(node + 116, r_u16(node + 116) + 1);
     if (!kind)
@@ -205,38 +219,42 @@ uint32 sub_8003CB64(uint32 node)
     }
     else
     {
-        /* The original caller constructs only modes 0 and 1 */
-        return draft_unknown_return("8003CB64 mode leaves original saved registers undefined");
+        /* Reviewed type 51 producers restrict modes to 0..1 */
+        abort();
     }
-    angle = sub_80046D0C((uint32)(sint32)(sint16)(r_u16(node + 94) + r_u16(0x800BBFD6)));
+    angle = sub_80046D0C((sint16)(r_u16(node + 94) + r_u16(0x800BBFD6)));
     flip = (sint16)angle <= 0;
-    sub_80017828(mesh + 8, sprite, 5, 2, red, green, blue, flip);
+    sub_80017828(r_u32(node + 12) + 8, sprite, 5, 2, red, green, blue, flip);
     if (!(r_u16(0x800719D0) & 1))
-        sub_8002A498(mesh + 8, sprite, flip, 2, 128, red, green, blue);
+        sub_8002A498(r_u32(node + 12) + 8, sprite, flip, 2, 128, red, green, blue);
     if (active)
     {
-        w_u32(collision + 132, r_u16(node + 108));
-        w_u16(collision + 136, r_u16(node + 94));
-        w_u16(collision + 148, 180);
+        w_u32(r_u32(node + 72) + 132, r_u16(node + 108));
+        w_u16(r_u32(node + 72) + 136, r_u16(node + 94));
+        w_u16(r_u32(node + 72) + 148, 180);
         sub_800475A8(r_u32(node + 72));
     }
     else
-        w_u32(collision + 128, 0);
+        w_u32(r_u32(node + 72) + 128, 0);
     if (!(r_u16(0x800719D0) & 1))
     {
         if (r_u16(node + 108) & 0x4000)
-            sub_8002B178(mesh + 8, 64, 256, 0);
+            sub_8002B178(r_u32(node + 12) + 8, 64, 256, 0);
         else
-            sub_8002B178(mesh + 8, 256, 64, 256);
+            sub_8002B178(r_u32(node + 12) + 8, 256, 64, 256);
     }
     player = r_u16(address + 24);
     if ((sint32)r_u32(address + 16 + 4 * player) < 6000)
+    {
+        mesh = r_u32(node + 12);
         return sub_80021288(r_u32(mesh + 8), r_u32(mesh + 16), r_u32(node + 100), r_u32(node + 100), 2);
+    }
     return 2;
 }
 
 uint32 sub_8003B4BC(uint32 node)
 {
+    FUNCTION_MARKER(0x8003B4BC, "SLES_007.30");
     uint32 timer = r_u16(node + 110), mesh, collision, proximity[8], active, kind, sprite, flip, angle;
     sint32 turn, vertical, speed;
     w_u16(node + 110, timer - 1);
@@ -247,7 +265,9 @@ uint32 sub_8003B4BC(uint32 node)
     }
     mesh = r_u32(node + 12);
     sub_80051F74(mesh + 8, draft_local_address(proximity, sizeof(proximity)));
+    mesh = r_u32(node + 12);
     sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
+    mesh = r_u32(node + 12);
     sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
     active = !(r_u16(0x800719D0) & 1);
     collision = r_u32(node + 72);
@@ -258,16 +278,21 @@ uint32 sub_8003B4BC(uint32 node)
             sub_8003B314(node);
             return sub_80032FD0(node);
         }
+        angle = r_u16(node + 94);
         w_u16(node + 104, 300);
-        w_u16(node + 94, (r_u16(node + 94) + 2048) & 4095);
+        w_u16(node + 94, (angle + 2048) & 4095);
     }
     if (r_u16(node + 118))
     {
+        mesh = r_u32(node + 12);
         sub_8003B384(mesh + 8, node + 76);
+        mesh = r_u32(node + 12);
         sub_8001FCE8(mesh + 8, node + 76);
+        mesh = r_u32(node + 12);
         angle = sub_80046C98(mesh + 8, node + 76);
         if (!(r_u16(0x800719D0) & 1))
-            w_u16(node + 94, sub_8001F8E0((uint32)(sint32)r_s16(node + 94), (uint32)(sint32)(sint16)angle, 2));
+            w_u16(node + 94, sub_8001F8E0(r_s16(node + 94), (sint16)angle, 2));
+        mesh = r_u32(node + 12);
         vertical = r_s16(node + 106);
         if ((sint32)r_u32(node + 80) < (sint32)r_u32(mesh + 12))
         {
@@ -276,7 +301,7 @@ uint32 sub_8003B4BC(uint32 node)
         }
         else if (vertical < 128)
             w_u16(node + 106, vertical + 8);
-        turn = (sint16)sub_80046D0C((uint32)(sint32)(sint16)(r_u16(node + 94) - angle));
+        turn = (sint16)sub_80046D0C((sint16)(r_u16(node + 94) - angle));
         if (turn < 0)
             turn = -turn;
         if (turn < 1025)
@@ -293,8 +318,10 @@ uint32 sub_8003B4BC(uint32 node)
                 w_u16(node + 104, speed - 1);
         }
     }
-    sub_80031088(mesh + 8, (uint32)(sint32)r_s16(node + 94), (uint32)(sint32)r_s16(node + 104));
-    w_u32(mesh + 12, r_u32(mesh + 12) + (uint32)(sint32)r_s16(node + 106));
+    mesh = r_u32(node + 12);
+    sub_80031088(mesh + 8, r_s16(node + 94), r_s16(node + 104));
+    mesh = r_u32(node + 12);
+    w_u32(mesh + 12, r_u32(mesh + 12) + r_s16(node + 106));
     kind = r_u16(node + 112);
     w_u16(node + 116, r_u16(node + 116) + 1);
     if (!kind)
@@ -312,14 +339,15 @@ uint32 sub_8003B4BC(uint32 node)
     }
     else
     {
-        /* TODO: Modes outside 0..2 leave the original sprite register uninitialized */
-        return draft_unknown_return("8003B4BC outside reviewed 80053B00 mode range");
+        /* Reviewed type 45 producers restrict modes to 0..2 */
+        abort();
     }
-    angle = sub_80046D0C((uint32)(sint32)(sint16)(r_u16(node + 94) + r_u16(0x800BBFD6)));
+    angle = sub_80046D0C((sint16)(r_u16(node + 94) + r_u16(0x800BBFD6)));
     flip = (sint16)angle <= 0;
+    mesh = r_u32(node + 12);
     sub_800173DC(mesh + 8, sprite, 5, 2, 128, flip);
     if (!(r_u16(0x800719D0) & 1))
-        sub_8002A498(mesh + 8, sprite, flip, 2, 128, 128, 128, 128);
+        sub_8002A498(r_u32(node + 12) + 8, sprite, flip, 2, 128, 128, 128, 128);
     if (active)
     {
         w_u32(r_u32(node + 72) + 132, r_u16(node + 108));
@@ -332,8 +360,8 @@ uint32 sub_8003B4BC(uint32 node)
     if (!(r_u16(0x800719D0) & 1))
     {
         if (r_u16(node + 108) & 0x4000)
-            return sub_8002B178(mesh + 8, 256, 128, 0);
-        return sub_8002B178(mesh + 8, 64, 256, 256);
+            return sub_8002B178(r_u32(node + 12) + 8, 256, 128, 0);
+        return sub_8002B178(r_u32(node + 12) + 8, 64, 256, 256);
     }
     return 1;
 }

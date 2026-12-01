@@ -620,7 +620,6 @@ static uint32 shop_run(void)
     sub_800451B8(0, 1, 0, 2);
     while ((sint16)r_u16(0x8007194C) != 255 || (sint16)r_u16(0x800717A4))
     {
-        w_u32(0x80071700, sub_8005C008(0x1F8003FC));
         sub_80011BB8();
         sub_80058678();
         sub_80048EB8();
@@ -643,7 +642,6 @@ static uint32 shop_run(void)
         shop_hud();
         sub_8002F0F8();
         sub_8002F36C();
-        sub_8005C008(r_u32(0x80071700));
         sub_800140DC();
         sub_80045048(0);
         sub_80044A5C(1);
@@ -675,6 +673,7 @@ static uint32 shop_run(void)
 
 uint32 sub_80014AE0(void)
 {
+    FUNCTION_MARKER(0x80014AE0u, "SLES_007.30");
     sub_80014888(684);
     sub_8004E4C8(685);
     shop_inventory(0);
@@ -693,6 +692,7 @@ uint32 sub_800203B8(uint32 mesh)
 
 void sub_800227FC(void)
 {
+    FUNCTION_MARKER(0x800227FC, "SLES_007.30");
     sub_800204C0();
     sub_800210E8();
     w_u16(0x800BC0C6, 0);
@@ -702,6 +702,7 @@ void sub_800227FC(void)
 
 uint32 sub_8004ED20(uint32 text)
 {
+    FUNCTION_MARKER(0x8004ED20, "SLES_007.30");
     uint32 count = 0;
     while (r_u8(text++))
         ++count;

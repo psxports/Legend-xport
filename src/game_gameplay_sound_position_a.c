@@ -4,6 +4,7 @@
 
 uint32 sub_80028894(uint32 position)
 {
+    FUNCTION_MARKER(0x80028894, "SLES_007.30");
     uint32 item = sub_80032EF0();
     uint32 x, y, z, pad, random;
     if (!item)
@@ -34,11 +35,17 @@ uint32 sub_80028894(uint32 position)
 
 uint32 sub_80038B08(uint32 node)
 {
+    FUNCTION_MARKER(0x80038B08, "SLES_007.30");
     uint32 shade = r_u16(node + 48u), size, result;
-    w_u32(node + 16u, r_u32(node + 16u) + r_u32(node + 44u));
-    w_u32(node + 12u, r_u32(node + 12u) + r_u32(node + 28u));
-    w_u32(node + 20u, r_u32(node + 20u) + r_u32(node + 36u));
-    w_u32(node + 44u, r_u32(node + 44u) + 32u);
+    uint32 y = r_u32(node + 16u), vy = r_u32(node + 44u);
+    uint32 x = r_u32(node + 12u), vx = r_u32(node + 28u), z, vz;
+    w_u32(node + 16u, y + vy);
+    z = r_u32(node + 20u);
+    vz = r_u32(node + 36u);
+    w_u32(node + 12u, x + vx);
+    vy = r_u32(node + 44u);
+    w_u32(node + 20u, z + vz);
+    w_u32(node + 44u, vy + 32u);
     sub_80016B84(node + 12u, 242u, 3u, 2u, shade, shade >> 1, shade >> 2);
     size = r_u32(node + 48u);
     result = (uint32)((sint32)size < 4);

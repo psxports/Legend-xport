@@ -3,14 +3,17 @@
 
 uint32 sub_800465EC(uint32 first, uint32 second)
 {
+    FUNCTION_MARKER(0x800465EC, "SLES_007.30");
     uint32 x = r_u32(first) - r_u32(second);
     uint32 z = r_u32(first + 8) - r_u32(second + 8);
-    uint32 y = r_u32(first + 4) - r_u32(second + 4);
+    uint32 second_y = r_u32(second + 4);
+    uint32 y = r_u32(first + 4) - second_y;
     return sub_8005CBB8(x * x + z * z + y * y);
 }
 
 uint32 sub_8003CA28(uint32 position, uint32 target)
 {
+    FUNCTION_MARKER(0x8003CA28, "SLES_007.30");
     uint32 index, player, x, z, words[4], i;
     sint32 distance, best = 1000000;
     for (index = 0; index < 2; ++index)
@@ -35,6 +38,7 @@ uint32 sub_8003CA28(uint32 position, uint32 target)
 
 uint32 sub_80029C98(uint32 position, uint32 radius, uint32 parameter, uint32 flags, uint32 lifetime, uint32 owner, uint32 target)
 {
+    FUNCTION_MARKER(0x80029C98, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh, collision, words[4], i, result;
     if (!node)
         return 43;
@@ -73,7 +77,8 @@ uint32 sub_80029C98(uint32 position, uint32 radius, uint32 parameter, uint32 fla
 
 uint32 sub_8003AEE4(uint32 node)
 {
-    uint32 remaining = r_u32(node + 80) - 1, collision;
+    FUNCTION_MARKER(0x8003AEE4, "SLES_007.30");
+    uint32 remaining = r_u32(node + 80) - 1, collision, heading;
     w_u32(node + 80, remaining);
     if (!remaining)
     {
@@ -81,37 +86,36 @@ uint32 sub_8003AEE4(uint32 node)
         return sub_80032FD0(node);
     }
     collision = r_u32(node + 72);
+    heading = (((r_u16(0x800719D0) & 1) << 11) - 1024) & 4095;
     w_u32(collision + 132, r_u32(node + 76));
-    w_u16(collision + 136, (((r_u16(0x800719D0) & 1) << 11) - 1024) & 4095);
-    w_u16(collision + 148, 80);
+    w_u16(r_u32(node + 72) + 136, heading);
+    w_u16(r_u32(node + 72) + 148, 80);
     return sub_800475A8(r_u32(node + 72));
 }
 
 uint32 sub_8003BC58(uint32 first, uint32 second, uint32 shade)
 {
+    FUNCTION_MARKER(0x8003BC58, "SLES_007.30");
     uint32 packet = r_u32(0x80071680), i, endpoint, position, depth = 0;
-    uint32 page, u, v, right, bottom, entry, result;
-    sint32 width = r_u16(0x800719D0) & 1 ? 256 : -256;
+    uint32 page, entry, result;
+    sint32 width;
     sint32 bucket;
     w_u32(0x80071680, packet + 40);
     w_u8(packet + 3, 9);
     w_u8(packet + 7, 46);
     for (i = 0; i < 3; ++i)
         w_u8(packet + 4 + i, shade);
-    u = r_u8(0x800C15C8);
-    v = r_u8(0x800C15CA);
-    right = u + r_u8(0x800C15CC) - 1;
-    bottom = v + r_u8(0x800C15CE) - 1;
-    w_u8(packet + 12, u);
-    w_u8(packet + 13, v);
-    w_u8(packet + 20, right);
-    w_u8(packet + 21, v);
-    w_u8(packet + 28, u);
-    w_u8(packet + 29, bottom);
-    w_u8(packet + 36, right);
-    w_u8(packet + 37, bottom);
+    w_u8(packet + 12, r_u8(0x800C15C8));
+    w_u8(packet + 13, r_u8(0x800C15CA));
+    w_u8(packet + 20, r_u8(0x800C15C8) + r_u8(0x800C15CC) - 1);
+    w_u8(packet + 21, r_u8(0x800C15CA));
+    w_u8(packet + 28, r_u8(0x800C15C8));
+    w_u8(packet + 29, r_u8(0x800C15CA) + r_u8(0x800C15CE) - 1);
+    w_u8(packet + 36, r_u8(0x800C15C8) + r_u8(0x800C15CC) - 1);
+    w_u8(packet + 37, r_u8(0x800C15CA) + r_u8(0x800C15CE) - 1);
     w_u16(packet + 14, r_u16(0x800C15C6));
     page = r_u16(0x800C15C4);
+    width = r_u16(0x800719D0) & 1 ? 256 : -256;
     w_u16(packet + 22, page);
     w_u16(packet + 22, page | r_u16(0x80071782));
     for (endpoint = 0; endpoint < 2; ++endpoint)
@@ -152,6 +156,7 @@ uint32 sub_8003BC58(uint32 first, uint32 second, uint32 shade)
 
 uint32 sub_8003B384(uint32 position, uint32 target)
 {
+    FUNCTION_MARKER(0x8003B384, "SLES_007.30");
     uint32 index = 0, entry, x, z, words[4], i, result;
     sint32 distance, best = 1000000;
     if (!r_u16(0x80071584))
@@ -179,9 +184,10 @@ uint32 sub_8003B384(uint32 position, uint32 target)
 
 uint32 sub_8003C070(uint32 node)
 {
+    FUNCTION_MARKER(0x8003C070, "SLES_007.30");
     uint32 limit = 60;
     uint32 age = r_u16(node + 60), i, source, words[4], index = 0, heading, color, result;
-    uint32 position[4], previous[4], address, previous_address;
+    uint32 position[4], previous[4], address, previous_address, random, count;
     sint32 turn, vertical;
     w_u16(node + 60, age + 1);
     if (age > limit)
@@ -201,8 +207,10 @@ uint32 sub_8003C070(uint32 node)
     address = draft_local_address(position, sizeof(position));
     previous_address = draft_local_address(previous, sizeof(previous));
     sub_8003B384(address, node + 16);
-    w_u16(node + 64, (sub_80011B8C() & 63) - 31);
-    if (r_u16(node + 56))
+    random = sub_80011B8C();
+    count = r_u16(node + 56);
+    w_u16(node + 64, (random & 63) - 31);
+    if (count)
     {
         do
         {
@@ -258,9 +266,10 @@ uint32 sub_8003C070(uint32 node)
 
 uint32 sub_8003D16C(uint32 node)
 {
+    FUNCTION_MARKER(0x8003D16C, "SLES_007.30");
     uint32 limit = r_u32(node + 8) == 63 ? 20 : 30;
     uint32 age = r_u16(node + 60), i, source, words[4], index = 0, heading, color, result;
-    uint32 position[4], previous[4], address, previous_address;
+    uint32 position[4], previous[4], address, previous_address, random, count;
     sint32 turn, vertical;
     w_u16(node + 60, age + 1);
     if (age > limit)
@@ -280,8 +289,10 @@ uint32 sub_8003D16C(uint32 node)
     address = draft_local_address(position, sizeof(position));
     previous_address = draft_local_address(previous, sizeof(previous));
     sub_8003CA28(address, node + 16);
-    w_u16(node + 64, (sub_80011B8C() & 63) - 31);
-    if (r_u16(node + 56))
+    random = sub_80011B8C();
+    count = r_u16(node + 56);
+    w_u16(node + 64, (random & 63) - 31);
+    if (count)
     {
         do
         {
@@ -337,7 +348,6 @@ uint32 sub_8003D16C(uint32 node)
     }
     return result;
 }
-
 
 /* Native helpers for the four repeated packet and projection blocks */
 static uint32 flame_packet(uint32 descriptor, uint32 tail)
@@ -396,6 +406,7 @@ static void flame_project(void)
 
 uint32 sub_8003D6B0(uint32 first, uint32 old_width, uint32 second, uint32 new_width, uint32 index, uint32 count, uint32 yaw)
 {
+    FUNCTION_MARKER(0x8003D6B0, "SLES_007.30");
     uint32 descriptor = 0x800C1404 + 16 * (((uint16)index + r_u16(0x800719D0)) & 7);
     uint32 tail = (uint16)index == (uint32)((uint16)count - 1);
     uint32 packet, face, i, old_offset[4], new_offset[4], dx, dz, x, z, entry, result = 0;
@@ -478,10 +489,11 @@ uint32 sub_8003D6B0(uint32 first, uint32 old_width, uint32 second, uint32 new_wi
 
 uint32 sub_8003E2E8(uint32 node)
 {
+    FUNCTION_MARKER(0x8003E2E8, "SLES_007.30");
     uint32 rise = (sub_80011B8C() & 63) + 100;
     uint32 actor = r_u32(node + 40), mesh = r_u32(r_u32(actor));
     uint32 age = r_u16(node + 48), source, position[4], previous[4], i, index = 0;
-    uint32 radius = 400, old_radius, taper, address, previous_address, result, current;
+    uint32 radius = 400, old_radius, taper, address, previous_address, result, current, heading;
     w_u16(node + 48, age + 1);
     if (age >= 61 || (uint32)r_u16(actor + 214) - 27 >= 6)
     {
@@ -494,8 +506,9 @@ uint32 sub_8003E2E8(uint32 node)
         position[i] = r_u32(source + 4 * i);
     position[1] += 200;
     w_u16(0x1F800020, 0);
+    heading = r_u16(mesh + 26);
     w_u16(0x1F800024, 0);
-    w_u16(0x1F800022, r_u16(mesh + 26));
+    w_u16(0x1F800022, heading);
     sub_8005D138(0x1F800020, 0x1F800000);
     w_u16(0x1F800020, 0);
     w_u16(0x1F800022, 0);
@@ -517,8 +530,7 @@ uint32 sub_8003E2E8(uint32 node)
             position[2] += r_u32(node + 32);
             old_radius = radius;
             radius += (uint16)index < (uint16)taper ? 50 : (uint32)-100;
-            sub_8003D6B0(previous_address, (uint32)(sint32)(sint16)old_radius, address, (uint16)radius,
-                (uint16)index, r_u16(node + 44), (uint32)(sint32)r_s16(mesh + 26));
+            sub_8003D6B0(previous_address, (uint32)(sint32)(sint16)old_radius, address, (uint16)radius, (uint16)index, r_u16(node + 44), (uint32)(sint32)r_s16(mesh + 26));
             if (!(r_u16(0x800719D0) & 1) && ((r_u16(0x800719D0) >> 1) & 15) == (uint16)index)
             {
                 w_u32(0x1F800028, 0);
@@ -528,8 +540,7 @@ uint32 sub_8003E2E8(uint32 node)
             }
             current = index++;
             if ((r_u16(0x800719D0) & 1) == (current & 1))
-                sub_80029C98(address, (uint32)(sint32)(sint16)radius, r_u8(node + 50) | 0xC000,
-                    4, 2, r_u32(node + 16), r_u32(node + 20));
+                sub_80029C98(address, (uint32)(sint32)(sint16)radius, r_u8(node + 50) | 0xC000, 4, 2, r_u32(node + 16), r_u32(node + 20));
         } while ((uint16)index < r_u16(node + 44));
     }
     if (r_u16(node + 44) < 24)

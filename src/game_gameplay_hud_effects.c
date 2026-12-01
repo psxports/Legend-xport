@@ -3,13 +3,15 @@
 
 uint32 sub_8004EB88(uint32 icon, uint32 amount, uint32 maximum, uint32 x)
 {
+    FUNCTION_MARKER(0x8004EB88, "SLES_007.30");
     if ((uint16)amount || (r_u16(0x800719D0) & 1))
-        sub_80017FB0((uint32)((sint16)x + 16), 234, 1, r_u16(0x80068B08 + 2 * (uint16)icon));
-    return sub_8004E9E4((uint32)(sint32)(sint16)(x + 30), 224, (uint16)amount, (uint16)maximum, 128);
+        sub_80017FB0((sint16)x + 16, 234, 1, r_u16(0x80068B08 + 2 * (uint16)icon));
+    return sub_8004E9E4((sint16)(x + 30), 224, (uint16)amount, (uint16)maximum, 128);
 }
 
 uint32 sub_800156A4(uint32 x, uint32 y, uint32 depth, uint32 extra_width, uint32 extra_height, uint32 flip, uint32 texture, uint32 shade)
 {
+    FUNCTION_MARKER(0x800156A4u, "SLES_007.30");
     uint32 packet = r_u32(0x80071680), descriptor, width, height;
     uint32 left, right, top, bottom, u, v, right_u, bottom_v, ordering, result;
     w_u32(0x80071680, packet + 40);
@@ -62,6 +64,7 @@ uint32 sub_800156A4(uint32 x, uint32 y, uint32 depth, uint32 extra_width, uint32
 
 void sub_8004848C(uint32 depth)
 {
+    FUNCTION_MARKER(0x8004848C, "SLES_007.30");
     uint32 angle = r_u16(0x800BBFD4) & 4095, phase;
     sint32 half, bend, x, y;
     if (angle >= 2049)

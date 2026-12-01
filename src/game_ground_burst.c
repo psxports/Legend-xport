@@ -3,6 +3,7 @@
 
 uint32 sub_8003BA20(uint32 node)
 {
+    FUNCTION_MARKER(0x8003BA20, "SLES_007.30");
     uint32 tick = r_u16(node + 20), growth, next_growth, scale, yscale, phase, position[4], root, radius, width, random, product, i, address;
     sint32 shade;
     w_u16(node + 20, tick + 1);
@@ -49,7 +50,8 @@ uint32 sub_8003BA20(uint32 node)
 
 uint32 sub_8003CFF0(uint32 node)
 {
-    uint32 position[4], address, i, remaining;
+    FUNCTION_MARKER(0x8003CFF0, "SLES_007.30");
+    uint32 position[4], address, i, remaining, heading;
     uint16 region = 0xFFFF;
     if (!(r_u16(node + 38) & 7))
     {
@@ -70,6 +72,7 @@ uint32 sub_8003CFF0(uint32 node)
         if (!remaining)
             return sub_80032FD0(node);
     }
+    heading = (uint32)(sint32)r_s16(node + 36);
     w_u16(node + 38, r_u16(node + 38) + 1);
-    return sub_80031088(node + 12, (uint32)(sint32)(sint16)r_u16(node + 36), 160);
+    return sub_80031088(node + 12, heading, 160);
 }

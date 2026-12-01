@@ -6,6 +6,7 @@ extern uint32 sub_8001D684(uint32 mesh, uint32 blend, uint32 xscale, uint32 ysca
 
 uint32 sub_800567C4(uint32 player)
 {
+    FUNCTION_MARKER(0x800567C4, "SLES_007.30");
     uint32 random, tick, scale, narrow_scale, mesh, x, y, z, pad;
     uint32 pass, shift, green, blue, enabled, shade;
     w_u32(0x800BF2B4, r_u32(0x800BF2B4) - 48);

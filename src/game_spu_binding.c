@@ -16,7 +16,9 @@ void xport_bind_native_spu_transfer(void)
     binding.address_shift = r_u32(0x8006FE6Cu);
     if (binding.address_shift > 15u || !spu_bind_native_transfer_guest(&binding))
     {
+#if defined(_DEBUG)
         fprintf(stderr, "Legend native SPU transfer binding failed\n");
+#endif
         abort();
     }
 }

@@ -4,8 +4,9 @@
 
 uint32 sub_800399C0(uint32 node)
 {
+    FUNCTION_MARKER(0x800399C0, "SLES_007.30");
     uint32 mesh = r_u32(node + 12), collision, timer, velocity, floor, region, i;
-    uint32 distances[8], z;
+    uint32 distances[8], x, z;
     sub_80051F74(mesh + 8, draft_local_address(distances, sizeof(distances)));
     sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
     sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
@@ -46,8 +47,9 @@ uint32 sub_800399C0(uint32 node)
     z = r_u32(mesh + 16);
     w_u32(mesh + 12, r_u32(mesh + 12) + r_u32(node + 112));
     z += r_u32(node + 116);
+    x = r_u32(mesh + 8);
     w_u32(mesh + 16, z);
-    floor = sub_80046324(r_u32(mesh + 8), z, node + 96);
+    floor = sub_80046324(x, z, node + 96);
     w_u32(node + 92, floor);
     sub_800325CC(node + 20, mesh + 8, floor, 1);
     if (r_u16(node + 26))
@@ -115,7 +117,8 @@ static void projectile_copy_vector(uint32 dst, uint32 src)
 
 void sub_8003A9BC(uint32 node)
 {
-    uint32 root = r_u32(node + 12), mesh = r_u32(node + 16), floor_height, pitch, yaw, volume, collision, i, random, heading, shadow_height;
+    FUNCTION_MARKER(0x8003A9BC, "SLES_007.30");
+    uint32 root = r_u32(node + 12), mesh = r_u32(node + 16), floor_height, pitch, yaw, volume, collision, i, random, heading, shadow_height, phase;
     sub_80044CC0(r_u32(root + 8), r_u32(root + 16));
     sub_80044DC8(r_u32(root + 8), r_u32(root + 16));
     if (r_s16(node + 30))
@@ -138,8 +141,9 @@ void sub_8003A9BC(uint32 node)
     pitch = r_u16(mesh + 24);
     yaw = r_u16(mesh + 26);
     w_u16(mesh + 24, (pitch - 128) & 4095);
+    phase = r_u16(0x800719D0) & 7;
     w_u16(mesh + 26, (yaw + 32) & 4095);
-    if (!(r_u16(0x800719D0) & 7))
+    if (!phase)
     {
         w_u32(0x1F800028, 0);
         w_u32(0x1F80002C, (uint32)-20);
@@ -150,9 +154,10 @@ void sub_8003A9BC(uint32 node)
         sub_8004486C(1, r_u16(node + 114), 23, 500, volume, r_u16(0x80071A20));
     }
     sub_8005178C(root + 8, 1500, root + 24, r_u16(node + 108), node + 32);
+    phase = (r_u16(0x800719D0) & 1) << 10;
     collision = r_u32(node + 20);
     w_u32(collision + 132, 0x8008);
-    heading = r_u16(root + 26) + ((r_u16(0x800719D0) & 1) << 10) - 512;
+    heading = r_u16(root + 26) + phase - 512;
     collision = r_u32(node + 20);
     w_u16(collision + 136, heading & 4095);
     collision = r_u32(node + 20);
@@ -169,7 +174,8 @@ void sub_8003A9BC(uint32 node)
 
 uint32 sub_8003E6BC(uint32 node)
 {
-    uint32 root = r_u32(node + 12), mesh = r_u32(node + 16), floor_height, pitch, yaw, volume, collision, i, random, heading, shadow_height;
+    FUNCTION_MARKER(0x8003E6BC, "SLES_007.30");
+    uint32 root = r_u32(node + 12), mesh = r_u32(node + 16), floor_height, pitch, yaw, volume, collision, i, random, heading, shadow_height, phase;
     sub_80044CC0(r_u32(root + 8), r_u32(root + 16));
     sub_80044DC8(r_u32(root + 8), r_u32(root + 16));
     if (r_s16(node + 34))
@@ -191,8 +197,9 @@ uint32 sub_8003E6BC(uint32 node)
     pitch = r_u16(mesh + 24);
     yaw = r_u16(mesh + 26);
     w_u16(mesh + 24, (pitch - 128) & 4095);
+    phase = r_u16(0x800719D0) & 7;
     w_u16(mesh + 26, (yaw + 32) & 4095);
-    if (!(r_u16(0x800719D0) & 7))
+    if (!phase)
     {
         w_u32(0x1F800028, 0);
         w_u32(0x1F80002C, (uint32)-20);
@@ -203,9 +210,10 @@ uint32 sub_8003E6BC(uint32 node)
         sub_8004486C(1, r_u16(node + 118), 23, 500, volume, r_u16(0x80071A20));
     }
     sub_8005178C(root + 8, 1500, root + 24, r_u16(node + 112), node + 36);
+    phase = (r_u16(0x800719D0) & 1) << 10;
     collision = r_u32(node + 24);
     w_u32(collision + 132, 0x8008);
-    heading = r_u16(root + 26) + ((r_u16(0x800719D0) & 1) << 10) - 512;
+    heading = r_u16(root + 26) + phase - 512;
     collision = r_u32(node + 24);
     w_u16(collision + 136, heading & 4095);
     collision = r_u32(node + 24);
@@ -222,6 +230,7 @@ uint32 sub_8003E6BC(uint32 node)
 
 uint32 sub_80029A18(uint32 model, uint32 owner)
 {
+    FUNCTION_MARKER(0x80029A18, "SLES_007.30");
     uint32 vector[4], position, tile, item, parent, child, collider, result;
     uint16 tile_data[4];
     tile_data[0] = 0xFFFFu;
@@ -268,7 +277,8 @@ uint32 sub_80029A18(uint32 model, uint32 owner)
     w_u32(parent + 8, vector[0]);
     w_u32(parent + 12, vector[1]);
     w_u32(parent + 16, vector[2]);
-    /* TODO Original fourth VECTOR word is an unwritten local stack pad */
+    /* Native vector padding replaces the unwritten guest stack word */
+    w_u32(parent + 20, 0);
     w_u32(item + 12, parent);
     w_u32(item + 16, child);
     w_u16(item + 108, tile_data[0]);
@@ -279,6 +289,7 @@ uint32 sub_80029A18(uint32 model, uint32 owner)
 
 uint32 sub_8002A270(uint32 position, uint32 yaw, uint32 mode, uint32 variant, uint32 source_collider, uint32 owner, uint32 value, uint32 attach_mode)
 {
+    FUNCTION_MARKER(0x8002A270, "SLES_007.30");
     uint16 tile_data[4];
     uint32 item, node, tile, collider, body, result;
     tile_data[0] = 0xFFFFu;
@@ -349,6 +360,7 @@ uint32 sub_8002A270(uint32 position, uint32 yaw, uint32 mode, uint32 variant, ui
 
 uint32 sub_8002AB88(uint32 position, uint32 yaw, uint32 kind, uint32 angle, uint32 a5, uint32 a6)
 {
+    FUNCTION_MARKER(0x8002AB88, "SLES_007.30");
     uint32 item = sub_80032EF0(), result;
     if (!item)
         return 53;

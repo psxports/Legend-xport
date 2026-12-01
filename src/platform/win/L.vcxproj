@@ -31,6 +31,9 @@
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
+  </ImportGroup>
   <PropertyGroup>
     <OutDir>$(ProjectDir)..\..\..\bin\</OutDir>
     <IntDir>$(ProjectDir)..\..\..\_build\x86\$(Configuration)\</IntDir>
@@ -218,6 +221,14 @@
     </ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
+  </ImportGroup>
+  <ItemGroup>
+    <MASM Include="..\..\..\..\xport\src\platform\win\xcrt_x86.asm">
+      <ExcludedFromBuild Condition="'$(XcrtEnabled)'!='true'">true</ExcludedFromBuild>
+    </MASM>
+  </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\game_link_stubs.c" />
   </ItemGroup>
@@ -527,6 +538,12 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\game_gallery_support.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\game_save.c" />
+    <ClCompile Include="..\..\game_data.c" />
+    <ClCompile Include="..\..\batch_1.c" />
+    <ClCompile Include="..\..\..\..\xport\src\xport_fmv.c" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\game_gallery_targets.c" />

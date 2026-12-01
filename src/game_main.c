@@ -4,6 +4,9 @@
 #include "game_boot.h"
 #include "game_timer.h"
 #include "game_draft_signatures.h"
+#include "game_save.h"
+#include <stdio.h>
+#include <stdlib.h>
 
 /* Original ResetGraph stores the device type at this image address */
 const uint32 xport_gpu_graph_type_address = 0x8006FC74u;
@@ -41,11 +44,14 @@ void sub_80014E3C(void)
     sub_80013FB4();
     sub_80044FB0();
     sub_8004E4C8(7u);
-    sub_800CA390();
-    sub_800CA4F8();
-    sub_800CB8F8(0u);
-    sub_800CA590();
+    legend_load();
+#if !defined(AP_WEB)
     sub_80059B88();
+#else
+#if 0
+    sub_80059B88();
+#endif
+#endif
     for (;;)
     {
         sub_80059BD8();
@@ -188,14 +194,14 @@ uint32 sub_8005C7E8(void)
 
 void sub_8005D108(uint32 x, uint32 y)
 {
-    FUNCTION_MARKER(0x8005D108u, "SLES_007.30");
-    SetGeomOffset((sint32)(sint16)(uint16)x, (sint32)(sint16)(uint16)y);
+    FUNCTION_MARKER(0x8005D108, "SLES_007.30");
+    SetGeomOffset(x, y);
 }
 
 void sub_8005D128(uint32 distance)
 {
-    FUNCTION_MARKER(0x8005D128u, "SLES_007.30");
-    gte_write_h((uint16)distance);
+    FUNCTION_MARKER(0x8005D128, "SLES_007.30");
+    gte_write_h(distance);
 }
 
 uint32 sub_8005BF1C(void)
@@ -284,12 +290,13 @@ uint32 sub_80045450(void)
 uint32 sub_80060DF8(void)
 {
     uint32 result;
-    FUNCTION_MARKER(0x80060DF8u, "SLES_007.30");
-    result = _SpuInit(0u);
-    w_u32(0x8006FEA4u, 0u);
-    w_u32(0x8006FEA8u, 0u);
-    w_u32(0x8006FEACu, 0u);
-    w_u32(0x8006FDDCu, 0u);
+    FUNCTION_MARKER(0x80060DF8, "SLES_007.30");
+    result = _SpuInit(0);
+    /* Reset the registered guest heap view after native initialization */
+    w_u32(0x8006FEA4, 0);
+    w_u32(0x8006FEA8, 0);
+    w_u32(0x8006FEAC, 0);
+    w_u32(0x8006FDDC, 0);
     return result;
 }
 
@@ -321,6 +328,7 @@ uint32 sub_80044FB0(void)
     w_u16(0x800C9D88u, (uint16)volume);
     w_u16(0x800C9D8Au, (uint16)volume);
     SpuSetCommonAttr((SpuCommonAttr *)psx_addr(0x800C9D78u, sizeof(SpuCommonAttr)));
+    /* Original SpuSetCommonAttr leaves mask & 0x2000 in v0 for mask 0xC3 */
     return 0u;
 }
 
@@ -364,7 +372,14 @@ uint32 sub_80014644(void)
     sub_8001455C();
     sub_8004DBE4();
     sub_8004DCDC();
+#if !defined(AP_WEB)
     sub_80013BAC();
+#else
+#if 0
+    sub_80013BAC();
+#endif
+#endif
+#if !defined(AP_WEB)
     sub_80014888(4u);
     index = 0u;
     do
@@ -372,6 +387,17 @@ uint32 sub_80014644(void)
         VSync(0);
         ++index;
     } while ((uint16)index < 50u);
+#else
+#if 0
+    sub_80014888(4u);
+    index = 0u;
+    do
+    {
+        VSync(0);
+        ++index;
+    } while ((uint16)index < 50u);
+#endif
+#endif
     sub_80014328();
     sub_800142CC();
     sub_80014378();
@@ -391,10 +417,12 @@ uint32 sub_80064008(void)
     uint32 index;
     uint32 destination;
     uint32 interrupt_register;
+#if defined(_DEBUG)
     uint32 command;
     uint32 status_code;
     uint32 error_code;
     uint32 command_name;
+#endif
     uint32 result;
     FUNCTION_MARKER(0x80064008u, "SLES_007.30");
     w_u8(r_u32(0x80070370u), 1u);
@@ -433,6 +461,7 @@ uint32 sub_80064008(void)
         w_u32(0x800700B8u, response[0]);
         w_u32(0x800700BCu, response[1]);
     }
+#if defined(_DEBUG)
     if (interrupt == 5u && (sint32)r_u32(0x800700B4u) > 0)
     {
         printf((const char *)psx_addr(0x800113FCu, 1u));
@@ -445,6 +474,7 @@ uint32 sub_80064008(void)
             printf((const char *)psx_addr(0x80011408u, 1u), (const char *)psx_addr(command_name, 1u), status_code, error_code);
         }
     }
+#endif
     switch (interrupt)
     {
         case 1u:
@@ -577,8 +607,10 @@ uint32 sub_80064008(void)
             result = 6u;
             break;
         default:
+#if defined(_DEBUG)
             puts((const char *)psx_addr(0x80011424u, 1u));
             printf((const char *)psx_addr(0x80011438u, 1u), interrupt);
+#endif
             result = 0u;
             break;
     }
@@ -594,7 +626,8 @@ uint32 sub_80013ECC(void)
     FUNCTION_MARKER(0x80013ECCu, "SLES_007.30");
     parameter[0] = 5u;
     CdControlB(14u, parameter, NULL);
-    result = (uint32)CdGetToc((CdlLOC *)psx_addr(0x800AFCF0u, sizeof(CdlLOC)));
+    /* Mounted Legend TOC contains 23 tracks plus the leadout entry */
+    result = (uint32)CdGetToc((CdlLOC *)psx_addr(0x800AFCF0u, 24u * sizeof(CdlLOC)));
     w_u16(0x80071610u, (uint16)result);
     result = (uint32)(sint32)(sint16)(uint16)result;
     index = 1u;
@@ -630,30 +663,30 @@ uint32 sub_80063F88(const uint8 *position)
 
 uint32 sub_80060D58(uint8 *packet)
 {
-    FUNCTION_MARKER(0x80060D58u, "SLES_007.30");
-    packet[3] = 7u;
-    packet[7] = 36u;
-    return 36u;
+    FUNCTION_MARKER(0x80060D58, "SLES_007.30");
+    packet[3] = 7;
+    packet[7] = 36;
+    return 36;
 }
 
 uint32 sub_80060D28(uint8 *packet, uint32 enabled)
 {
-    uint32 value;
-    FUNCTION_MARKER(0x80060D28u, "SLES_007.30");
-    if (enabled != 0u)
-        value = (uint32)packet[7] | 1u;
+    FUNCTION_MARKER(0x80060D28, "SLES_007.30");
+    uint32 value = packet[7];
+    if (enabled)
+        value |= 1;
     else
-        value = (uint32)packet[7] & 0xFEu;
-    packet[7] = (uint8)value;
+        value &= 0xFE;
+    packet[7] = value;
     return value;
 }
 
 uint32 sub_80060D98(uint8 *packet)
 {
-    FUNCTION_MARKER(0x80060D98u, "SLES_007.30");
-    packet[3] = 9u;
-    packet[7] = 44u;
-    return 44u;
+    FUNCTION_MARKER(0x80060D98, "SLES_007.30");
+    packet[3] = 9;
+    packet[7] = 44;
+    return 44;
 }
 
 uint32 sub_800119DC(uint32 size)
@@ -701,14 +734,14 @@ uint32 sub_80018C78(void)
 uint32 sub_800573B0(void)
 {
     uint32 index;
-    FUNCTION_MARKER(0x800573B0u, "SLES_007.30");
-    index = 0u;
+    FUNCTION_MARKER(0x800573B0, "SLES_007.30");
+    index = 0;
     do
     {
-        w_u32(0x800BFD08u + 40u * (uint16)index, 0u);
+        w_u32(0x800BFD08 + 40 * (uint16)index, 0);
         ++index;
-    } while ((uint16)index < 32u);
-    return 0u;
+    } while ((uint16)index < 32);
+    return 0;
 }
 
 uint32 sub_8001455C(void)
@@ -743,32 +776,18 @@ uint32 sub_8001455C(void)
 
 uint32 sub_8004DBE4(void)
 {
-    uint32 file_storage[6];
-    uint8 path[32];
-    uint8 *file;
-    uint32 entry_sector;
-    uint32 result;
-    FUNCTION_MARKER(0x8004DBE4u, "SLES_007.30");
-    file = (uint8 *)file_storage;
-    sub_8004DB50((const uint8 *)psx_addr(0x80010A00u, 1u), path);
-    while (CdSearchFile((CdlFILE *)file, (const char *)path) == NULL)
+    uint32 sector;
+    FUNCTION_MARKER(0x8004DBE4, "SLES_007.30");
+    sector = legend_data_load_tables();
+    if (!sector)
     {
+#if defined(_DEBUG)
+        fprintf(stderr, "Unable to load DATA/ENTRY.DAT or DATA/FILE.DAT\n");
+#endif
+        abort();
     }
-    entry_sector = sub_80063F88(file);
-    while (sub_8004DA84(file, 0x800C1CFCu, 2u) == 0u)
-    {
-    }
-    CdIntToPos((sint32)(entry_sector + 2u), (CdlLOC *)file);
-    while (sub_8004DA84(file, 0x800C5D68u, 2u) == 0u)
-    {
-    }
-    sub_8004DB50((const uint8 *)psx_addr(0x80010A0Cu, 1u), path);
-    while (CdSearchFile((CdlFILE *)file, (const char *)path) == NULL)
-    {
-    }
-    result = sub_80063F88(file);
-    w_u32(0x800719E0u, result);
-    return result;
+    w_u32(0x800719E0, sector);
+    return sector;
 }
 
 uint8 *sub_8004DB50(const uint8 *name, uint8 *path)
@@ -776,23 +795,23 @@ uint8 *sub_8004DB50(const uint8 *name, uint8 *path)
     uint32 read_index;
     uint32 write_index;
     uint8 *result;
-    FUNCTION_MARKER(0x8004DB50u, "SLES_007.30");
-    read_index = 0u;
-    path[0] = 92u;
-    write_index = 1u;
-    if (name[0] != 0u)
+    FUNCTION_MARKER(0x8004DB50, "SLES_007.30");
+    read_index = 0;
+    path[0] = 92;
+    write_index = 1;
+    if (name[0] != 0)
     {
         do
         {
             path[(uint16)write_index] = name[(uint16)read_index];
             ++read_index;
             ++write_index;
-        } while (name[(uint16)read_index] != 0u);
+        } while (name[(uint16)read_index] != 0);
     }
-    path[(uint16)write_index] = 59u;
-    path[(uint16)(write_index + 1u)] = 49u;
-    result = path + (uint16)(write_index + 2u);
-    *result = 0u;
+    path[(uint16)write_index] = 59;
+    path[(uint16)(write_index + 1)] = 49;
+    result = path + (uint16)(write_index + 2);
+    *result = 0;
     return result;
 }
 
@@ -828,7 +847,9 @@ uint32 sub_800660D8(uint32 status, uint32 argument)
                 result = sub_80063F88(position);
                 if (result != r_u32(0x800703F4u))
                 {
+#if defined(_DEBUG)
                     puts((const char *)psx_addr(0x800116E4u, 1u));
+#endif
                     w_u32(0x800703E8u, 0xFFFFFFFFu);
                 }
             }

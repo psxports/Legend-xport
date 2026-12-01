@@ -3,15 +3,18 @@
 
 void sub_80037B80(uint32 node)
 {
-    uint32 mesh = r_u32(node + 12), visible = 1, floor_height, region, lifetime;
+    FUNCTION_MARKER(0x80037B80, "SLES_007.30");
+    uint32 mesh = r_u32(node + 12), visible = 1, floor_height, region, lifetime, heading, tick;
     sint16 angles[4] = {0, (sint16)r_u16(node + 30), 0, 0};
     uint32 edge_position[3];
     if (!r_u16(node + 22))
     {
         sub_80051550(mesh + 8, r_u16(node + 36), draft_local_address(angles, sizeof(angles)));
+        heading = r_u16(mesh + 26) + 76;
         w_u16(mesh + 24, (r_u16(mesh + 24) + 128) & 4095);
-        w_u16(mesh + 26, (r_u16(mesh + 26) + 76) & 4095);
-        if (!(r_u16(0x800719D0) & 7))
+        tick = r_u16(0x800719D0);
+        w_u16(mesh + 26, heading & 4095);
+        if (!(tick & 7))
         {
             w_u32(0x1F800028, 0);
             w_u32(0x1F80002C, 5);
@@ -44,7 +47,7 @@ void sub_80037B80(uint32 node)
         edge_position[0] = r_u32(mesh + 8);
         edge_position[1] = r_u32(mesh + 16);
         /* The callee writes the low angle halfword before reading it */
-        edge_position[2] = r_u16(node + 28) << 16;
+        edge_position[2] = (uint32)r_u16(node + 28) << 16;
         sub_800468F0(draft_local_address(edge_position, sizeof(edge_position)));
         w_u32(mesh + 8, edge_position[0]);
         w_u32(mesh + 16, edge_position[1]);
@@ -94,18 +97,21 @@ static uint32 debris_center_polygon(uint32 position, uint32 vertices, uint32 nor
 
 uint32 sub_8002738C(uint32 position, uint32 vertices, uint32 normals, uint32 v0, uint32 v1, uint32 v2, uint32 n0, uint32 n1, uint32 n2)
 {
+    FUNCTION_MARKER(0x8002738C, "SLES_007.30");
     uint32 points[3] = {v0, v1, v2}, lights[3] = {n0, n1, n2};
     return debris_center_polygon(position, vertices, normals, points, lights, 3);
 }
 
 uint32 sub_800275C0(uint32 position, uint32 vertices, uint32 normals, uint32 v0, uint32 v1, uint32 v2, uint32 v3, uint32 n0, uint32 n1, uint32 n2, uint32 n3)
 {
+    FUNCTION_MARKER(0x800275C0, "SLES_007.30");
     uint32 points[4] = {v0, v1, v2, v3}, lights[4] = {n0, n1, n2, n3};
     return debris_center_polygon(position, vertices, normals, points, lights, 4);
 }
 
 uint32 sub_80027884(uint32 position, uint32 type, uint32 primitive, uint32 vertices, uint32 normals)
 {
+    FUNCTION_MARKER(0x80027884, "SLES_007.30");
     uint32 node = sub_80032EF0(), kind = type & 7, start, count, i, index, points[4], lights[4];
     if (!node)
         return 20;
@@ -129,7 +135,7 @@ uint32 sub_80027884(uint32 position, uint32 type, uint32 primitive, uint32 verti
     w_u32(node + 68, primitive);
     w_u16(node + 136, 0xFFFF);
     if (kind > 5)
-        return 0;
+        return kind << 2;
     start = kind == 0 || kind == 3 ? 2 : kind == 1 ? 6 : 8;
     count = kind < 3 ? 3 : 4;
     for (i = 0; i < count; ++i)
@@ -145,6 +151,7 @@ uint32 sub_80027884(uint32 position, uint32 type, uint32 primitive, uint32 verti
 
 void sub_80027F08(uint32 mesh, uint32 step)
 {
+    FUNCTION_MARKER(0x80027F08, "SLES_007.30");
     static const uint32 kinds[6] = {0, 3, 1, 4, 2, 5};
     static const uint32 sizes[6] = {12, 16, 20, 28, 24, 28};
     uint32 model = r_u32(mesh + 80), primitive, vertices, normals, kind, remaining, consumed;
@@ -173,6 +180,7 @@ void sub_80027F08(uint32 mesh, uint32 step)
 
 void sub_8003368C(uint32 mesh)
 {
+    FUNCTION_MARKER(0x8003368C, "SLES_007.30");
     w_u32(0x1F80002C, 5);
     w_u32(0x1F800028, 0);
     w_u32(0x1F800030, 0);

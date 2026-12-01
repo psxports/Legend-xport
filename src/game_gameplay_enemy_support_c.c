@@ -4,6 +4,7 @@
 
 uint32 sub_8002837C(uint32 position, uint32 image, uint32 angle, uint32 renderer, uint32 speed, uint32 lifetime)
 {
+    FUNCTION_MARKER(0x8002837C, "SLES_007.30");
     uint32 item = sub_80032EF0(), mesh, words[4], i;
     if (!item)
         return 22;
@@ -32,6 +33,7 @@ uint32 sub_8002837C(uint32 position, uint32 image, uint32 angle, uint32 renderer
 
 uint32 sub_800326FC(void)
 {
+    FUNCTION_MARKER(0x800326FC, "SLES_007.30");
     uint32 i;
     for (i = 0; i < 3; ++i)
     {
@@ -45,6 +47,7 @@ uint32 sub_800326FC(void)
 
 uint32 sub_800233BC(uint32 position, uint32 target, uint32 model, uint32 count)
 {
+    FUNCTION_MARKER(0x800233BC, "SLES_007.30");
     uint32 item = sub_80032F70(), mesh, words[4], i;
     if (!item)
         return 6;
@@ -84,6 +87,7 @@ static uint32 enemy_support_project(void)
 
 uint32 sub_80015F54(uint32 position, uint32 texture, uint32 width, uint32 height, uint32 semitransparency, uint32 shade, uint32 depth_bias)
 {
+    FUNCTION_MARKER(0x80015F54u, "SLES_007.30");
     uint32 descriptor, packet, depth, ot;
     w_u32(0x1F800030, r_u32(position + 8) - r_u32(0x800BBFCC));
     w_u32(0x1F800028, r_u32(position) - r_u32(0x800BBFC4));

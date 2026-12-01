@@ -3,6 +3,7 @@
 
 uint32 sub_80038718(uint32 node)
 {
+    FUNCTION_MARKER(0x80038718, "SLES_007.30");
     uint32 motion = r_u32(node + 12);
     uint32 x = r_u32(node + 16), y = r_u32(node + 20), z = r_u32(node + 24), pad = r_u32(node + 28);
     w_u32(motion, x);
@@ -20,6 +21,7 @@ static void prop_scratch_vertex(uint32 index)
 
 uint32 sub_8003823C(void)
 {
+    FUNCTION_MARKER(0x8003823C, "SLES_007.30");
     uint32 i, source, packet, mode, slot, depth, red = r_u16(0x800719D0) & 1 ? 160 : 80;
     for (i = 0; i < 4; ++i)
     {
@@ -59,6 +61,7 @@ uint32 sub_8003823C(void)
             w_u32(packet, r_u32(slot) | 0x6000000);
             mode = packet + 28;
             w_u32(0x80071680, mode + 40);
+            slot = r_u32(0x8007184C) + 4 * depth;
             w_u32(slot, packet & 0xFFFFFF);
             sub_8005EEB8(mode, 1, 1, r_u16(0x80071782), 0);
             slot = r_u32(0x8007184C) + 4 * depth;
@@ -71,7 +74,8 @@ uint32 sub_8003823C(void)
 
 uint32 sub_800384B8(uint32 node)
 {
-    uint32 mesh = r_u32(node + 12), region = r_u16(0x800BC0CC), kind, state, x, y, z, pad, phase;
+    FUNCTION_MARKER(0x800384B8, "SLES_007.30");
+    uint32 mesh = r_u32(node + 12), region = r_u16(0x800BC0CC), kind, state, x, y, z, pad, phase, renderer_offset;
     sint32 sine, product;
     if (region == 0xFFFF)
         return 8 * region;
@@ -102,8 +106,9 @@ uint32 sub_800384B8(uint32 node)
         w_u16(0x80071858, 0);
         w_u16(0x8007185A, 0);
         w_u16(0x8007185C, 0);
+        renderer_offset = r_u32(node + 52);
         w_u16(0x800716E4, 0);
-        return sub_8002D4F4(mesh, r_u32(node + 52));
+        return sub_8002D4F4(mesh, renderer_offset);
     }
     w_u16(mesh + 26, sine / 16 - 512);
     product = (sint32)(190 * sub_8005C958(r_u32(node + 44)));

@@ -4,6 +4,7 @@
 
 uint32 sub_8004B164(void)
 {
+    FUNCTION_MARKER(0x8004B164, "SLES_007.30");
     static const uint16 model_slots[] = {108, 110, 109, 111, 112, 113, 114, 115, 116, 117, 118};
     uint32 index;
 
@@ -61,6 +62,7 @@ uint32 sub_8004B164(void)
 
 uint32 sub_8002B238(void)
 {
+    FUNCTION_MARKER(0x8002B238, "SLES_007.30");
     sub_80011AF8(r_u32(0x80071924));
     sub_80011AF8(r_u32(0x800716A4));
     sub_80011AF8(r_u32(0x800719B8));
@@ -70,6 +72,7 @@ uint32 sub_8002B238(void)
 
 uint32 sub_80045700(void)
 {
+    FUNCTION_MARKER(0x80045700, "SLES_007.30");
     sub_80011AF8(r_u32(0x800718D0));
     sub_80011AF8(r_u32(0x80071704));
     sub_80011AF8(r_u32(0x80071714));
@@ -81,6 +84,7 @@ uint32 sub_80045700(void)
 
 uint32 sub_80051484(void)
 {
+    FUNCTION_MARKER(0x80051484, "SLES_007.30");
     uint32 index, pointer;
     for (index = 0; index < 2; ++index)
     {
@@ -103,6 +107,7 @@ uint32 sub_80051484(void)
 
 uint32 sub_8003118C(uint32 index)
 {
+    FUNCTION_MARKER(0x8003118C, "SLES_007.30");
     uint32 result, slot, pointer;
     index = (uint16)index;
     if (index == 0xFFFF)
@@ -118,6 +123,7 @@ uint32 sub_8003118C(uint32 index)
 
 uint32 sub_800311E4(void)
 {
+    FUNCTION_MARKER(0x800311E4, "SLES_007.30");
     uint32 index;
     for (index = 0; index < 8; ++index)
         sub_8003118C(index);
@@ -126,6 +132,7 @@ uint32 sub_800311E4(void)
 
 uint32 sub_80030748(void)
 {
+    FUNCTION_MARKER(0x80030748, "SLES_007.30");
     /* Runtime GP 80071474 plus original offset BC */
     return sub_80011AF8(r_u32(0x80071530));
 }

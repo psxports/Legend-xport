@@ -4,6 +4,7 @@
 
 uint32 sub_80018A9C(uint32 x, uint32 y, uint32 width, uint32 height, uint32 red, uint32 green, uint32 blue, uint32 depth)
 {
+    FUNCTION_MARKER(0x80018A9C, "SLES_007.30");
     uint32 packet = r_u32(0x80071680), ot, link;
     w_u32(0x80071680, packet + 40);
     w_u8(packet + 3, 3);
@@ -26,6 +27,7 @@ uint32 sub_80018A9C(uint32 x, uint32 y, uint32 width, uint32 height, uint32 red,
 
 void sub_80050134(void)
 {
+    FUNCTION_MARKER(0x80050134, "SLES_007.30");
     uint32 active = 0;
     sint32 frame;
     if (r_u8(0x800AFFB0))
@@ -37,7 +39,7 @@ void sub_80050134(void)
         w_u16(0x800718D4, 0);
         return;
     }
-    frame = (sint16)r_u16(0x800718D4);
+    frame = r_s16(0x800718D4);
     if (frame >= 31)
         return;
     if (frame == 0 || frame == 15)

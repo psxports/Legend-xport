@@ -4,23 +4,25 @@
 
 uint32 sub_80053A28(uint32 position, uint32 effect)
 {
+    FUNCTION_MARKER(0x80053A28, "SLES_007.30");
     uint32 channel, volume;
-    w_u32(0x1F800028u, 0u);
-    w_u32(0x1F80002Cu, 5u);
-    w_u32(0x1F800030u, 0u);
-    sub_80022CC0(position, 0x1F800028u, 3u, 5u);
+    w_u32(0x1F800028, 0);
+    w_u32(0x1F80002C, 5);
+    w_u32(0x1F800030, 0);
+    sub_80022CC0(position, 0x1F800028, 3, 5);
     sub_8004EC38((uint16)effect >> 4);
     channel = (uint16)sub_800448F4();
-    volume = (uint16)sub_80044F58(10000u);
-    return sub_8004486C(1u, channel, (effect & 15u) ? 43u : 1u, 800u, volume, r_u16(0x80071A20u));
+    volume = (uint16)sub_80044F58(10000);
+    return sub_8004486C(1, channel, (effect & 15) ? 43 : 1, 800, volume, r_u16(0x80071A20));
 }
 
 uint32 sub_800539C0(uint32 actor, uint32 bone)
 {
-    uint32 mode = r_u16(actor + 246u);
-    if (mode == 7u)
-        return (uint32)((uint16)(bone - 8u) < 2u);
-    if ((mode >= 1u && mode <= 6u) || mode == 8u)
-        return (uint32)((uint16)bone == 9u);
-    return 0u;
+    FUNCTION_MARKER(0x800539C0, "SLES_007.30");
+    uint32 mode = r_u16(actor + 246);
+    if (mode == 7)
+        return (uint16)(bone - 8) < 2;
+    if ((mode >= 1 && mode <= 6) || mode == 8)
+        return (uint16)bone == 9;
+    return 0;
 }

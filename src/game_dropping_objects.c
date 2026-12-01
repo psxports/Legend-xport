@@ -3,6 +3,7 @@
 
 uint32 sub_8002823C(uint32 region, uint32 offset)
 {
+    FUNCTION_MARKER(0x8002823C, "SLES_007.30");
     uint32 node = sub_80032EF0(), root, mesh, collision, heading, floor_height;
     if (!node)
         return 0;
@@ -35,6 +36,7 @@ uint32 sub_8002823C(uint32 region, uint32 offset)
 
 uint32 sub_80028480(uint32 region, uint32 offset)
 {
+    FUNCTION_MARKER(0x80028480, "SLES_007.30");
     uint32 node = sub_80032EF0(), root, mesh, collision, heading, floor_height;
     if (!node)
         return 23;
@@ -78,26 +80,20 @@ static uint32 dropping_object_heading(uint32 region)
     return r_u16(r_u32(0x800716D0) + 2 * kind);
 }
 
-static void dropping_object_collision(uint32 collision, uint32 mesh, uint32 flags)
-{
-    uint32 angle = r_u16(mesh + 26) + ((r_u16(0x800719D0) & 1) << 10) - 512;
-    w_u32(collision + 132, flags);
-    w_u16(collision + 136, angle & 4095);
-    w_u16(collision + 148, 80);
-    sub_800475A8(collision);
-}
-
 void sub_800376F0(uint32 node)
 {
+    FUNCTION_MARKER(0x800376F0, "SLES_007.30");
     uint32 root = r_u32(node + 12), mesh = r_u32(node + 16), collision = r_u32(node + 20);
-    uint32 proximity[8], region, heading, i, volume;
+    uint32 proximity[8], region, heading, i, volume, floor_height, shake;
     if (r_u32(collision + 128))
         w_u32(collision + 128, 0);
     sub_80051F74(root + 8, draft_local_address(proximity, sizeof(proximity)));
     if (!r_u16(node + 110))
     {
-        /* TODO: Recover incoming activation carrier when both players are inactive */
-        if (!legend_pickup_region_check(r_u16(node + 108), 3))
+        /* Dormant traps wait for an active player */
+        if (!r_u8(0x800AFFB0) && !r_u8(0x800B00D0))
+            return;
+        if (!sub_80032D9C(r_u16(node + 108), 3, 0))
         {
             w_u16(node + 110, 1);
             w_u16(node + 114, sub_8004496C());
@@ -108,8 +104,9 @@ void sub_800376F0(uint32 node)
         return;
     sub_80044CC0(r_u32(root + 8), r_u32(root + 16));
     sub_80044DC8(r_u32(root + 8), r_u32(root + 16));
-    w_u32(node + 104, sub_80046324(r_u32(root + 8), r_u32(root + 16), node + 108));
+    floor_height = sub_80046324(r_u32(root + 8), r_u32(root + 16), node + 108);
     region = r_u16(node + 108);
+    w_u32(node + 104, floor_height);
     if (region != 0xFFFF && sub_80046A28(r_u32(0x80071704) + 14 * region, region, root + 8))
     {
         sub_800449A0(r_u16(node + 114));
@@ -133,8 +130,9 @@ void sub_800376F0(uint32 node)
     {
         w_u16(mesh + 24, (r_u16(mesh + 24) - 128) & 4095);
         w_u16(node + 96, 0);
+        heading = r_u16(root + 26);
         w_u16(node + 100, 0);
-        w_u16(node + 98, r_u16(root + 26));
+        w_u16(node + 98, heading);
         sub_80051550(root + 8, 150, node + 96);
         if (!(r_u16(0x800719D0) & 3))
         {
@@ -148,7 +146,12 @@ void sub_800376F0(uint32 node)
         }
     }
     sub_8005178C(root + 8, 1500, root + 24, r_u16(node + 108), node + 32);
-    dropping_object_collision(r_u32(node + 20), root, 0x8008);
+    shake = (r_u16(0x800719D0) & 1) << 10;
+    w_u32(r_u32(node + 20) + 132, 0x8008);
+    heading = (r_u16(root + 26) + shake - 512) & 4095;
+    w_u16(r_u32(node + 20) + 136, heading);
+    w_u16(r_u32(node + 20) + 148, 80);
+    sub_800475A8(r_u32(node + 20));
     sub_80032A20(node + 32);
     sub_80021288(r_u32(root + 8), r_u32(root + 16), r_u32(node + 104), r_u32(root + 12), 0);
     sub_8004E520(root + 8, 1);
@@ -158,15 +161,18 @@ void sub_800376F0(uint32 node)
 
 void sub_80037E0C(uint32 node)
 {
+    FUNCTION_MARKER(0x80037E0C, "SLES_007.30");
     uint32 root = r_u32(node + 12), mesh = r_u32(node + 16), collision = r_u32(node + 20);
-    uint32 proximity[8], region, heading, channel, i, floor_height, shadow_height;
+    uint32 proximity[8], region, heading, channel, i, floor_height, shadow_height, shake;
     if (r_u32(collision + 128))
         w_u32(collision + 128, 0);
     sub_80051F74(root + 8, draft_local_address(proximity, sizeof(proximity)));
     if (!r_u16(node + 110))
     {
-        /* TODO: Recover incoming activation carrier when both players are inactive */
-        if (!legend_pickup_region_check(r_u16(node + 108), 10))
+        /* Dormant traps wait for an active player */
+        if (!r_u8(0x800AFFB0) && !r_u8(0x800B00D0))
+            return;
+        if (!sub_80032D9C(r_u16(node + 108), 10, 0))
         {
             w_u16(node + 110, 1);
             w_u16(node + 114, sub_80031224(5, 8));
@@ -187,8 +193,9 @@ void sub_80037E0C(uint32 node)
     heading = (dropping_object_heading(r_u16(node + 108)) + 2048) & 4095;
     w_u16(root + 26, heading);
     w_u16(node + 96, 0);
+    heading = r_u16(root + 26);
     w_u16(node + 100, 0);
-    w_u16(node + 98, r_u16(root + 26));
+    w_u16(node + 98, heading);
     sub_80051550(root + 8, 300, node + 96);
     if (!(r_u16(0x800719D0) & 3))
         dropping_object_dust(root + 8);
@@ -207,7 +214,12 @@ void sub_80037E0C(uint32 node)
         return;
     }
     sub_8005178C(root + 8, 1500, root + 24, r_u16(node + 108), node + 32);
-    dropping_object_collision(r_u32(node + 20), root, 0xC008);
+    shake = (r_u16(0x800719D0) & 1) << 10;
+    w_u32(r_u32(node + 20) + 132, 0xC008);
+    heading = (r_u16(root + 26) + shake - 512) & 4095;
+    w_u16(r_u32(node + 20) + 136, heading);
+    w_u16(r_u32(node + 20) + 148, 80);
+    sub_800475A8(r_u32(node + 20));
     sub_80032A20(node + 32);
     floor_height = r_u32(node + 104);
     shadow_height = (uint32)((sint32)(r_u32(root + 12) - floor_height) >> 2) + floor_height;

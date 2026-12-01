@@ -1,22 +1,21 @@
 #include "psx.h"
 #include "game_draft_signatures.h"
 
-extern void sub_8005E4D0(uint32, uint32), sub_8005DFE4(uint32), sub_8005B278(uint32);
-extern void sub_8005E814(uint32), sub_8005E648(uint32), sub_8005E5D8(uint32);
-
 static void stage_select_text(uint32 table, uint32 selection, uint32 y)
 {
     uint32 text = r_u32(table + 4 * (uint16)selection);
     uint32 width = sub_8004ED48(text);
-    uint32 x = (uint32)(sint32)(sint16)(192 - (uint32)((sint32)width >> 1));
-    sub_8004EEFC(x, y, text, 128, 128, 128, 2);
+    sint32 x = (sint16)(192 - ((sint32)width >> 1));
+    sub_8004EEFC(x, y, r_u32(table + 4 * (uint16)selection), 128, 128, 128, 2);
 }
 
 uint32 sub_8004D35C(void)
 {
+    FUNCTION_MARKER(0x8004D35C, "SLES_007.30");
     static const uint32 tables[4] = {0x800689E8, 0x80068A48, 0x80068A6C, 0x80068A74};
     static const uint32 maximum[4] = {23, 8, 1, 5};
-    uint32 values[4] = {0, 0, 0, 0}, row = 0, held = 0, pulse, i;
+    uint32 values[4] = {0, 0, 0, 0}, row = 0, held = 0, pulse, i, buffer, frame;
+    sint32 fade;
     sub_80014848();
     sub_80014F0C(17, 0, 1000);
     sub_800129E8();
@@ -28,7 +27,8 @@ uint32 sub_8004D35C(void)
     w_u16(0x800716FC, 2);
     sub_80013B64(1, 0, 0, 0);
     sub_800451B8(256, 0, 256, 0);
-    while (r_u16(0x8007194C) != 255 || r_u16(0x800717A4))
+    fade = r_s16(0x8007194C);
+    while (fade != 255 || r_s16(0x800717A4))
     {
         sub_80011BB8();
         if (r_u16(0x80071790))
@@ -78,8 +78,11 @@ uint32 sub_8004D35C(void)
         sub_8005E814(r_u32(0x800719D4));
         sub_8005E648(r_u32(0x800719CC));
         sub_8005E5D8(r_u32(0x8007184C) + 9996);
-        w_u16(0x800715E8, r_u16(0x800715E8) ^ 1);
-        w_u16(0x800719D0, r_u16(0x800719D0) + 1);
+        buffer = r_u16(0x800715E8);
+        frame = r_u16(0x800719D0);
+        w_u16(0x800715E8, buffer ^ 1);
+        fade = r_s16(0x8007194C);
+        w_u16(0x800719D0, frame + 1);
     }
     sub_80013B64(0, 0, 0, 0);
     sub_80013974();

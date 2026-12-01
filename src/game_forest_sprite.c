@@ -10,6 +10,7 @@ static void forest_sprite_project(void)
 
 uint32 sub_80015B70(uint32 position, uint32 texture, uint32 scale, uint32 blend, uint32 shade)
 {
+    FUNCTION_MARKER(0x80015B70u, "SLES_007.30");
     uint32 desc, packet, shift = scale & 31, depth, link;
     w_u32(0x1F800030, r_u32(position + 8) - r_u32(0x800BBFCC));
     w_u32(0x1F800028, r_u32(position) - r_u32(0x800BBFC4));
@@ -73,9 +74,9 @@ uint32 sub_80015B70(uint32 position, uint32 texture, uint32 scale, uint32 blend,
 
 uint32 sub_80032934(uint32 position, uint32 size, uint32 region, uint32 output)
 {
-    uint16 local_region[4];
+    FUNCTION_MARKER(0x80032934, "SLES_007.30");
+    uint16 local_region[4] = {(uint16)region, 0, 0, 0};
     uint32 seed, x, z, result;
-    local_region[0] = (uint16)region;
     seed = draft_local_address(local_region, sizeof(local_region));
     w_u32(output, r_u32(position) - size);
     z = size + r_u32(position + 8);
@@ -103,7 +104,9 @@ uint32 sub_80032934(uint32 position, uint32 size, uint32 region, uint32 output)
 
 uint32 sub_800357B8(uint32 node)
 {
+    FUNCTION_MARKER(0x800357B8, "SLES_007.30");
     uint32 state = r_u16(node + 122), floor_height, counter, proximity[7], record;
+    uint32 region, rendered, depth, fallback, result;
     sint32 kind, shade;
     if (!state)
     {
@@ -129,8 +132,9 @@ uint32 sub_800357B8(uint32 node)
         sub_80051F74(node + 12, record);
         if (r_u16(node + 124) >= r_u16(node + 126) || (sint32)r_u32(record + 16 + 4 * r_u16(record + 24)) < 2000 || (sint16)r_u16(0x80071808))
         {
+            region = r_u16(node + 120);
             w_u32(node + 44, (uint32)-1200);
-            kind = r_u8(r_u32(0x80071704) + 14 * r_u16(node + 120) + 9) - 2;
+            kind = r_u8(r_u32(0x80071704) + 14 * region + 9) - 2;
             if (kind < 0)
                 kind = 0;
             sub_8005135C((uint32)(sint32)(sint16)kind, sub_80011B8C() & 127, node + 28);
@@ -145,15 +149,20 @@ uint32 sub_800357B8(uint32 node)
         shade = 0;
     if (shade > 255)
         shade = 255;
-    sub_80015B70(node + 12, r_u16(node + 128), 4, 0, (uint16)shade);
-    if ((uint16)legend_pickup_region_check(r_u16(node + 120), 15))
+    rendered = sub_80015B70(node + 12, r_u16(node + 128), 4, 0, (uint16)shade);
+    depth = (uint32)(r_s32(0x1F800030) >> 4);
+    /* Sprite linking clears the cleanup fallback's low half */
+    fallback = rendered && depth - 1 < 2499 ? 0 : 40;
+    result = (uint16)sub_80032D9C(r_u16(node + 120), 15, fallback);
+    if (result)
         return sub_80032FD0(node);
-    return 0;
+    return result;
 }
 
 uint32 sub_80035AB4(uint32 node)
 {
-    uint32 state = r_u16(node + 122), floor_height, counter, proximity[7], record, rendered, depth, fallback, result;
+    FUNCTION_MARKER(0x80035AB4, "SLES_007.30");
+    uint32 state = r_u16(node + 122), floor_height, counter, proximity[7], record, rendered, depth, fallback, result, region;
     sint32 kind, shade;
     if (!state)
     {
@@ -179,8 +188,9 @@ uint32 sub_80035AB4(uint32 node)
         sub_80051F74(node + 12, record);
         if (r_u16(node + 124) >= r_u16(node + 126) || r_s32(record + 16 + 4 * r_u16(record + 24)) < 2000 || r_s16(0x80071808))
         {
+            region = r_u16(node + 120);
             w_u32(node + 44, (uint32)-1200);
-            kind = r_u8(r_u32(0x80071704) + 14 * r_u16(node + 120) + 9) - 2;
+            kind = r_u8(r_u32(0x80071704) + 14 * region + 9) - 2;
             if (kind < 0)
                 kind = 0;
             sub_8005135C((uint32)(sint32)(sint16)kind, sub_80011B8C() & 127, node + 28);
@@ -207,6 +217,7 @@ uint32 sub_80035AB4(uint32 node)
 
 uint32 sub_80038760(uint32 node)
 {
+    FUNCTION_MARKER(0x80038760, "SLES_007.30");
     uint32 state = r_u16(node + 124), counter, texture, height, proximity[7], record, rendered, depth, fallback, result;
     sint32 kind, offset, shade;
     if (!state)
@@ -233,8 +244,9 @@ uint32 sub_80038760(uint32 node)
     {
         if (r_u16(node + 126) < 16)
         {
+            counter = r_u16(node + 126);
             w_u16(node + 130, 231);
-            w_u16(node + 126, r_u16(node + 126) + 1);
+            w_u16(node + 126, counter + 1);
         }
         if (r_u16(node + 126) == 16)
         {
@@ -255,7 +267,8 @@ uint32 sub_80038760(uint32 node)
                 kind = r_u8(r_u32(0x80071704) + 14 * r_u16(node + 120) + 9) - 2;
                 if (kind < 0)
                     kind = 0;
-                offset = (sint16)(r_u16(node + 122) - 16 + (sub_80011B8C() & 31));
+                offset = r_u16(node + 122) - 16;
+                offset = (sint16)(offset + (sint32)(sub_80011B8C() & 31));
                 if (offset < 0)
                     offset = 0;
                 if (offset >= 128)

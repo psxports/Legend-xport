@@ -1,24 +1,25 @@
 #include "psx.h"
 #include "game_draft_signatures.h"
 
-static void trail_link_packet(uint32 packet, uint32 bucket)
+static void trail_link_packet(uint32 packet, uint32 entry)
 {
-    uint32 entry = r_u32(0x8007184C) + 4 * bucket;
     w_u32(packet, (r_u32(packet) & 0xFF000000) | (r_u32(entry) & 0xFFFFFF));
     w_u32(entry, (r_u32(entry) & 0xFF000000) | (packet & 0xFFFFFF));
 }
 
 uint32 sub_8003160C(uint32 trail)
 {
+    FUNCTION_MARKER(0x8003160C, "SLES_007.30");
     uint32 buffer, head, index, record, count = 0, parity, i, endpoint;
     uint32 xy[2][2], depth[2], kind, packet, descriptor, stride, result;
-    uint32 decay_step, decay_value, decay_remaining = 30, color, u, v;
+    uint32 decay_step, decay_value, decay_remaining = 30, color, mode_packet, page, code, flags, ordering;
     sint32 product, bucket, green, decrement;
     trail = (uint16)trail;
+    flags = r_u16(0x800C04E4 + 2 * trail);
     buffer = r_u32(0x800BD408 + 4 * trail);
     index = r_u16(0x800AEA5C + 2 * trail);
     head = r_u16(0x800BD398 + 2 * trail);
-    if ((r_u16(0x800C04E4 + 2 * trail) & 128) && index == head)
+    if ((flags & 128) && index == head)
         return sub_8003118C(trail);
     if (index == head)
         return head;
@@ -74,8 +75,17 @@ uint32 sub_8003160C(uint32 trail)
                         else
                         {
                             w_u8(packet + 4, 0);
-                            w_u8(packet + 5, kind == 1 ? 2 * r_u8(record + 32) : 0);
-                            w_u8(packet + 6, kind == 2 ? 2 * r_u8(record + 32) : 0);
+                            if (kind == 1)
+                            {
+                                color = r_u8(record + 32);
+                                w_u8(packet + 6, 0);
+                                w_u8(packet + 5, 2 * color);
+                            }
+                            else
+                            {
+                                w_u8(packet + 5, 0);
+                                w_u8(packet + 6, 2 * r_u8(record + 32));
+                            }
                         }
                         stride = 4;
                     }
@@ -84,38 +94,55 @@ uint32 sub_8003160C(uint32 trail)
                         w_u8(packet + 3, 9);
                         w_u8(packet + 7, 44);
                         w_u8(packet + 4, r_u8(record + 32));
+                        code = r_u8(packet + 7) | 2;
                         w_u8(packet + 5, r_u8(record + 32));
-                        w_u8(packet + 6, r_u8(record + 32));
+                        color = r_u8(record + 32);
+                        w_u8(packet + 7, code & 0xFEu);
+                        w_u8(packet + 6, color);
                         descriptor = 0x800C0FA4 + 16 * (kind - 3);
-                        u = r_u8(descriptor + 4);
-                        v = r_u8(descriptor + 6);
-                        w_u8(packet + 12, u + 1);
-                        w_u8(packet + 13, v + 1);
-                        w_u8(packet + 20, u + r_u8(descriptor + 8) - 2);
-                        w_u8(packet + 21, v + 1);
-                        w_u8(packet + 28, u + 1);
-                        w_u8(packet + 29, v + r_u8(descriptor + 10) - 1);
-                        w_u8(packet + 36, u + r_u8(descriptor + 8) - 2);
-                        w_u8(packet + 37, v + r_u8(descriptor + 10) - 1);
+                        w_u8(packet + 12, r_u8(descriptor + 4) + 1);
+                        w_u8(packet + 13, r_u8(descriptor + 6) + 1);
+                        color = r_u8(descriptor + 8);
+                        w_u8(packet + 20, r_u8(descriptor + 4) + color - 2);
+                        w_u8(packet + 21, r_u8(descriptor + 6) + 1);
+                        w_u8(packet + 28, r_u8(descriptor + 4) + 1);
+                        color = r_u8(descriptor + 10);
+                        w_u8(packet + 29, r_u8(descriptor + 6) + color - 1);
+                        color = r_u8(descriptor + 8);
+                        w_u8(packet + 36, r_u8(descriptor + 4) + color - 2);
+                        color = r_u8(descriptor + 10);
+                        w_u8(packet + 37, r_u8(descriptor + 6) + color - 1);
                         stride = 8;
                     }
-                    w_u8(packet + 7, r_u8(packet + 7) | 2);
                     w_u32(packet + 8, xy[0][parity ^ 1]);
                     w_u32(packet + 8 + stride, xy[0][parity]);
                     w_u32(packet + 8 + 2 * stride, xy[1][parity ^ 1]);
-                    w_u32(packet + 8 + 3 * stride, xy[1][parity]);
+                    w_u16(packet + 8 + 3 * stride, xy[1][parity]);
+                    if (kind < 3)
+                    {
+                        w_u8(packet + 7, r_u8(packet + 7) | 2);
+                        ordering = r_u32(0x8007184C);
+                    }
+                    w_u16(packet + 10 + 3 * stride, xy[1][parity] >> 16);
                     if (kind >= 3)
                     {
                         w_u16(packet + 14, r_u16(descriptor + 2));
                         w_u16(packet + 22, r_u16(descriptor) | r_u16(0x80071782));
                     }
-                    trail_link_packet(packet, (uint32)bucket);
+                    if (kind < 3)
+                        mode_packet = r_u32(0x80071680);
+                    else
+                        ordering = r_u32(0x8007184C);
+                    trail_link_packet(packet, ordering + 4u * (uint32)bucket);
                     if (kind < 3)
                     {
-                        packet = r_u32(0x80071680);
-                        w_u32(0x80071680, packet + 40);
-                        sub_8005EEB8(packet, 1, 1, r_u16(0x80071782), 0);
-                        trail_link_packet(packet, (uint32)bucket);
+                        if (kind == 0)
+                            page = r_u16(0x80071782);
+                        w_u32(0x80071680, mode_packet + 40);
+                        if (kind != 0)
+                            page = r_u16(0x80071782);
+                        sub_8005EEB8(mode_packet, 1, 1, page, 0);
+                        trail_link_packet(mode_packet, r_u32(0x8007184C) + 4u * (uint32)bucket);
                     }
                 }
             }

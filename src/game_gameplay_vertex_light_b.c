@@ -4,6 +4,7 @@
 
 uint32 sub_8002BB88(uint32 color, uint32 first, uint32 second, uint32 third)
 {
+    FUNCTION_MARKER(0x8002BB88, "SLES_007.30");
     uint32 center[3], channels[3], axis, slot, entry, delta, squared, distance, factor, product, result;
     sint32 sum;
     for (axis = 0u; axis < 3u; ++axis)
@@ -44,6 +45,7 @@ uint32 sub_8002BB88(uint32 color, uint32 first, uint32 second, uint32 third)
 
 void sub_8001B69C(void)
 {
+    FUNCTION_MARKER(0x8001B69C, "SLES_007.30");
     uint32 column;
     sint32 red, green, blue;
     for (column = 0; column < 3; ++column)

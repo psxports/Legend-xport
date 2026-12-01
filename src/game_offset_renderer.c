@@ -21,10 +21,10 @@ static void offset_rotate_columns(uint32 source, uint32 output)
     }
 }
 
-static uint32 offset_mesh_transform(uint32 mesh)
+static uint32 offset_mesh_transform(uint32 mesh, uint32 mode)
 {
     uint32 parent, i;
-    switch (r_u16(mesh + 86))
+    switch (mode)
     {
         case 0:
             sub_8005D138(mesh + 24, mesh + 32);
@@ -192,14 +192,16 @@ static uint32 offset_polygon_groups(uint32 model, uint32 *packet_cursor, uint32 
 
 static uint32 offset_render_meshes(uint32 mesh, uint32 offset, uint32 lit)
 {
-    uint32 visible = r_u16(mesh + 90), packet = r_u32(0x80071680), ordering = r_u32(0x8007184C) + 4 * offset;
-    uint32 first_light = 1, model, radius, depth, result, clip;
+    uint32 visible = r_u16(mesh + 90), ordering = r_u32(0x8007184C) + 4 * offset, packet = r_u32(0x80071680);
+    uint32 first_light = 1, model, radius, depth, result, clip, flags, mode;
     sint32 limit = (sint32)(2500 - offset);
     do
     {
+        flags = r_u16(mesh + 88);
+        mode = r_u16(mesh + 86);
         model = r_u32(mesh + 80);
-        w_u16(mesh + 88, r_u16(mesh + 88) & 1);
-        result = offset_mesh_transform(mesh);
+        w_u16(mesh + 88, flags & 1);
+        result = offset_mesh_transform(mesh, mode);
         if (model && visible)
         {
             depth = r_u32(mesh + 72);
@@ -249,10 +251,12 @@ static uint32 offset_render_meshes(uint32 mesh, uint32 offset, uint32 lit)
 
 uint32 sub_8002D4F4(uint32 mesh, uint32 offset)
 {
+    FUNCTION_MARKER(0x8002D4F4, "SLES_007.30");
     return offset_render_meshes(mesh, offset, 1);
 }
 
 uint32 sub_8002E410(uint32 mesh, uint32 offset)
 {
+    FUNCTION_MARKER(0x8002E410, "SLES_007.30");
     return offset_render_meshes(mesh, offset, 0);
 }

@@ -4,6 +4,7 @@
 
 uint32 sub_800325CC(uint32 state, uint32 position, uint32 floor_height, uint32 effects)
 {
+    FUNCTION_MARKER(0x800325CC, "SLES_007.30");
     uint32 velocity = r_u32(state) + (uint32)(sint32)(sint16)r_u16(state + 4u);
     uint32 height, result, volume, channel;
     w_u16(state + 6u, 0);
@@ -35,6 +36,7 @@ uint32 sub_800325CC(uint32 state, uint32 position, uint32 floor_height, uint32 e
 
 uint32 sub_800324A0(uint32 position, uint32 distances, uint32 threshold, uint32 flags)
 {
+    FUNCTION_MARKER(0x800324A0, "SLES_007.30");
     uint32 index, result = 0;
     for (index = 0; index < 2u; ++index)
     {
@@ -56,9 +58,10 @@ uint32 sub_800324A0(uint32 position, uint32 distances, uint32 threshold, uint32 
 
 uint32 sub_80052558(uint32 player_index, uint32 amount)
 {
-    uint32 address = 0x800AFF92u + 288u * (uint16)player_index;
+    FUNCTION_MARKER(0x80052558, "SLES_007.30");
+    uint32 address = 0x800AFF92 + 288 * (uint16)player_index;
     w_u16(address, r_u16(address) + amount);
-    if (r_u16(address) >= 73u)
-        w_u16(address, 72u);
-    return 72u;
+    if (r_u16(address) >= 73)
+        w_u16(address, 72);
+    return 72;
 }

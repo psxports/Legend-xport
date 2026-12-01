@@ -13,7 +13,9 @@ static uint32 initialized, display_ready, polling;
 
 static void timer_failure(const char *reason)
 {
+#if defined(_DEBUG)
     fprintf(stderr, "Legend timer: %s\n", reason);
+#endif
     abort();
 }
 
@@ -89,6 +91,11 @@ void legend_timer_init(void)
     initialized = 1u;
     display_ready = 0u;
     polling = 0u;
+}
+
+void legend_timer_reseed(void)
+{
+    last_us = xport_timer_get();
 }
 
 void legend_timer_poll(void)

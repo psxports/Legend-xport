@@ -9,7 +9,7 @@ static void flash_vertex(uint32 vertices, uint32 index, uint32 slot)
     draft_gte_data(2u * slot + 1u, r_u32(source + 4u));
 }
 
-uint32 sub_8001A7A8(uint32 mesh, uint32 red, uint32 green, uint32 blue)
+static uint32 render_flash_mesh(uint32 mesh, uint32 red, uint32 green, uint32 blue, uint32 *cleanup_hint)
 {
     static const uint8 strides[8] = {12, 16, 20, 28, 24, 28, 24, 28};
     static const uint8 indices[8] = {4, 4, 12, 16, 16, 16, 16, 16};
@@ -23,6 +23,8 @@ uint32 sub_8001A7A8(uint32 mesh, uint32 red, uint32 green, uint32 blue)
         sub_8001A414(mesh);
         sub_8001A494(mesh);
         result = sub_8001A59C(mesh);
+        if (cleanup_hint)
+            *cleanup_hint = mesh + 64u;
         if (model)
         {
             depth = r_u32(mesh + 72u);
@@ -100,6 +102,8 @@ uint32 sub_8001A7A8(uint32 mesh, uint32 red, uint32 green, uint32 blue)
                                         }
                                     }
                                     stream += strides[kind];
+                                    if (cleanup_hint)
+                                        *cleanup_hint = packet + (quad ? 20u : 6u);
                                 }
                                 if (kind == 7u)
                                     result = 0u;
@@ -113,4 +117,15 @@ uint32 sub_8001A7A8(uint32 mesh, uint32 red, uint32 green, uint32 blue)
     } while (mesh);
     w_u32(0x80071680u, packet);
     return result;
+}
+
+uint32 sub_8001A7A8(uint32 mesh, uint32 red, uint32 green, uint32 blue)
+{
+    FUNCTION_MARKER(0x8001A7A8, "SLES_007.30");
+    return render_flash_mesh(mesh, red, green, blue, 0);
+}
+
+uint32 legend_render_flash_for_region_check(uint32 mesh, uint32 red, uint32 green, uint32 blue, uint32 *cleanup_hint)
+{
+    return render_flash_mesh(mesh, red, green, blue, cleanup_hint);
 }

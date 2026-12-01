@@ -151,6 +151,7 @@ uint32 legend_stage15_begin(void)
 
 uint32 sub_8004A02C(void)
 {
+    FUNCTION_MARKER(0x8004A02C, "SLES_007.30");
     sub_800456A8(19, 700);
     w_u16(0x800AECCC, 36);
     w_u16(0x800AECCE, 36);
@@ -165,6 +166,7 @@ uint32 sub_8004A02C(void)
 
 uint32 sub_8004A0D8(void)
 {
+    FUNCTION_MARKER(0x8004A0D8, "SLES_007.30");
     sub_800456A8(20, 700);
     w_u16(0x800AECEE, 6);
     w_u16(0x800AECF0, 6);
@@ -179,6 +181,7 @@ uint32 sub_8004A0D8(void)
 
 uint32 sub_80049E94(void)
 {
+    FUNCTION_MARKER(0x80049E94, "SLES_007.30");
     sub_800456A8(17, 700);
     w_u16(0x800AEC8E, 6);
     w_u16(0x800AEC90, 6);
@@ -196,6 +199,7 @@ uint32 sub_80049E94(void)
 
 uint32 sub_80049F60(void)
 {
+    FUNCTION_MARKER(0x80049F60, "SLES_007.30");
     sub_800456A8(18, 700);
     w_u16(0x800AECAE, 6);
     w_u16(0x800AECB0, 6);
@@ -213,6 +217,7 @@ uint32 sub_80049F60(void)
 
 uint32 sub_8004A740(void)
 {
+    FUNCTION_MARKER(0x8004A740, "SLES_007.30");
     sub_800456A8(26, 700);
     w_u16(0x800AEDAC, 63);
     w_u16(0x800AEDB0, 63);
@@ -229,6 +234,7 @@ uint32 sub_8004A740(void)
 
 uint32 sub_80028A94(uint32 x0, uint32 y0, uint32 z0, uint32 x1, uint32 y1, uint32 z1, uint32 x2, uint32 y2, uint32 z2, uint32 x3, uint32 y3, uint32 z3, uint32 first, uint32 last)
 {
+    FUNCTION_MARKER(0x80028A94, "SLES_007.30");
     uint32 node = sub_80032EF0(), i;
     if (!node)
         return 28;
@@ -262,6 +268,7 @@ uint32 sub_80028A94(uint32 x0, uint32 y0, uint32 z0, uint32 x1, uint32 y1, uint3
 
 uint32 sub_8002AC34(void)
 {
+    FUNCTION_MARKER(0x8002AC34, "SLES_007.30");
     uint32 node = sub_80032EF0();
     if (node)
     {
@@ -275,6 +282,7 @@ uint32 sub_8002AC34(void)
 
 uint32 sub_8003D538(uint32 state, uint32 positions)
 {
+    FUNCTION_MARKER(0x8003D538, "SLES_007.30");
     uint32 position[3], point = positions + 2 * (uint16)(3 * r_u16(state + 4));
     uint32 texture, fade, address, result;
     position[0] = (uint32)(sint32)(sint16)r_u16(point);
@@ -298,5 +306,6 @@ uint32 sub_8003D538(uint32 state, uint32 positions)
 
 uint32 sub_8003D660(uint32 node)
 {
+    FUNCTION_MARKER(0x8003D660, "SLES_007.30");
     return sub_8003D538(node + 12, 0x80068774);
 }

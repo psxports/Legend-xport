@@ -2,7 +2,7 @@
 #include "xport.h"
 #include "game_draft_signatures.h"
 
-/* Exact per-type constants and ordered collider attachments from 80024074 */
+/* Per-type constants and ordered collider attachments from 80024074 */
 typedef struct SpawnConfig
 {
     uint32 radius, height, range, speed, model, animation, behavior, count;
@@ -47,7 +47,7 @@ uint32 sub_80024074(uint32 x, uint32 z, uint32 kind, uint32 strength, uint32 slo
 {
     FUNCTION_MARKER(0x80024074u, "SLES_007.30");
     uint32 item, actor, collider, attack, model, entry_mode, type, facing = 1024u;
-    uint32 state, index;
+    uint32 state, index, spawn_count, difficulty, frame_data;
     kind = (uint16)kind;
     slot = (uint16)slot;
     if (r_u16(0x800715F0u))
@@ -58,8 +58,9 @@ uint32 sub_80024074(uint32 x, uint32 z, uint32 kind, uint32 strength, uint32 slo
     if (!item)
         return item;
     actor = item + 12u;
+    spawn_count = r_u16(0x8007172Cu);
     w_u32(item + 8u, 13u);
-    w_u16(0x8007172Cu, r_u16(0x8007172Cu) + 1u);
+    w_u16(0x8007172Cu, spawn_count + 1u);
     sub_8002F0D4(actor, 252u);
     entry_mode = kind >> 7;
     type = kind & 127u;
@@ -68,9 +69,10 @@ uint32 sub_80024074(uint32 x, uint32 z, uint32 kind, uint32 strength, uint32 slo
     w_u16(collider + 26u, 0u);
     w_u32(item + 28u, sub_800474F4());
     attack = sub_800474F4();
+    difficulty = r_u16(0x800719C8u);
     w_u32(item + 24u, attack);
     w_u32(attack + 124u, r_u32(item + 28u));
-    if (!r_u16(0x800719C8u))
+    if (!difficulty)
     {
         strength = (uint16)strength >> 1;
         if (!strength)
@@ -113,6 +115,7 @@ uint32 sub_80024074(uint32 x, uint32 z, uint32 kind, uint32 strength, uint32 slo
     if ((sint16)x >= (sint32)r_u16(0x80071728u))
         x = r_u16(0x80071728u) - 1u;
     w_u16(actor + 222u, type);
+    frame_data = r_u32(r_u32(actor) + 4u);
     w_u16(actor + 102u, 0xFFFFu);
     w_u32(actor + 72u, 0u);
     w_u16(actor + 78u, 0u);
@@ -122,7 +125,7 @@ uint32 sub_80024074(uint32 x, uint32 z, uint32 kind, uint32 strength, uint32 slo
     w_u16(actor + 224u, strength);
     w_u16(actor + 232u, 0u);
     w_u32(actor + 44u, 0u);
-    w_u32(actor + 84u, r_u32(r_u32(actor) + 4u));
+    w_u32(actor + 84u, frame_data);
     w_u16(model + 24u, 0u);
     w_u16(model + 28u, 0u);
     if (r_u16(actor + 222u) == 26u)

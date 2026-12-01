@@ -3,43 +3,20 @@
 #include "game_draft_signatures.h"
 #include <stdlib.h>
 
-/* Unverified draft; integration deferred */
+/* Resource reads use extracted DATA instead of drive commands */
 uint32 sub_8004DA84(uint8 *position, uint32 destination, uint32 sectors)
 {
-    uint8 parameter[8];
-    uint32 remaining;
-    FUNCTION_MARKER(0x8004DA84u, "SLES_007.30");
-    parameter[0] = 0x80u;
-    CdControl(14u, parameter, NULL);
-    CdControl(6u, position, NULL);
-    remaining = sectors;
-    --sectors;
-    if (remaining != 0u)
-    {
-        do
-        {
-            if (CdReady(0, NULL) != 1)
-            {
-                CdControl(9u, NULL, NULL);
-                return 0u;
-            }
-            sub_80063E00(destination, 512u);
-            destination += 2048u;
-            remaining = sectors;
-            --sectors;
-        } while (remaining != 0u);
-    }
-    CdControl(9u, NULL, NULL);
-    return 1u;
+    FUNCTION_MARKER(0x8004DA84, "SLES_007.30");
+    return legend_data_read_sectors((const CdlLOC *)position, destination, sectors);
 }
 
 uint32 sub_8004DCDC(void)
 {
     uint32 buffer;
-    FUNCTION_MARKER(0x8004DCDCu, "SLES_007.30");
-    w_u32(0x80071824u, 0x8000u);
-    buffer = sub_80011A98(0x8000u);
-    w_u32(0x8007166Cu, buffer);
+    FUNCTION_MARKER(0x8004DCDC, "SLES_007.30");
+    w_u32(0x80071824, 0x8000);
+    buffer = sub_80011A98(0x8000);
+    w_u32(0x8007166C, buffer);
     return sub_8004DCAC();
 }
 
@@ -104,10 +81,10 @@ uint32 sub_800134E0(uint32 image, uint32 index, sint32 mode)
                 }
                 break;
             default:
-                /* TODO: Original default retains undefined pixel address and rectangle width */
+                /* Unclassified resources retain undefined original pixel and width state */
                 abort();
         }
-        LoadImagePSX(&rectangle, (uint32 *)psx_addr(pixels, 1u));
+        sub_8005E290(draft_local_address(&rectangle, sizeof(rectangle)), pixels);
         DrawSync(0);
     }
 
@@ -153,10 +130,10 @@ uint32 sub_800134E0(uint32 image, uint32 index, sint32 mode)
                 }
                 break;
             default:
-                /* TODO: Original default retains prior pixel address and rectangle width */
+                /* Unclassified resources retain prior original pixel and width state */
                 abort();
         }
-        LoadImagePSX(&rectangle, (uint32 *)psx_addr(pixels, 1u));
+        sub_8005E290(draft_local_address(&rectangle, sizeof(rectangle)), pixels);
         DrawSync(0);
     }
     current = r_u16(0x80071720u);

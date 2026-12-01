@@ -1,8 +1,10 @@
 #include "psx.h"
 #include "game_draft_signatures.h"
+#include <stdlib.h>
 
 uint32 sub_8002A908(uint32 region, uint32 offset)
 {
+    FUNCTION_MARKER(0x8002A908, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh, contact, collision, heading;
     if (!node)
         return 49;
@@ -36,8 +38,9 @@ uint32 sub_8002A908(uint32 region, uint32 offset)
 
 uint32 sub_8003C434(uint32 node)
 {
+    FUNCTION_MARKER(0x8003C434, "SLES_007.30");
     uint32 mesh = r_u32(node + 12), proximity[8], address, state, mode, timer, i;
-    uint32 contact, collision, cleanup_hint, result;
+    uint32 contact, collision, cleanup_hint, result, words[4], heading;
     address = draft_local_address(proximity, sizeof(proximity));
     sub_80051F74(mesh + 8, address);
     sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
@@ -97,8 +100,8 @@ uint32 sub_8003C434(uint32 node)
     }
     else
     {
-        /* TODO: Invalid states inherit an unspecified saved register in the original */
-        return draft_unknown_return("8003C434 state outside constructor cycle 0..3");
+        /* Type 49 construction and transitions restrict states to 0..3 */
+        abort();
     }
     sub_8005178C(mesh + 8, 2000, mesh + 24, r_u16(node + 102), node + 36);
     w_u16(mesh + 28, 0);
@@ -107,17 +110,20 @@ uint32 sub_8003C434(uint32 node)
     {
         contact = r_u32(node + 20);
         for (i = 0; i < 4; ++i)
-            w_u32(contact + 4 * i, r_u32(mesh + 8 + 4 * i));
-        w_u16(contact + 24, r_u16(mesh + 26));
-        sub_800471E8(contact);
+            words[i] = r_u32(mesh + 8 + 4 * i);
+        for (i = 0; i < 4; ++i)
+            w_u32(contact + 4 * i, words[i]);
+        w_u16(r_u32(node + 20) + 24, r_u16(mesh + 26));
+        sub_800471E8(r_u32(node + 20));
     }
     if (mode == 1)
     {
+        heading = (((r_u16(0x800719D0) & 1) << 11) - 1024) & 4095;
         collision = r_u32(node + 16);
         w_u32(collision + 132, 0x8002);
-        w_u16(collision + 136, (((r_u16(0x800719D0) & 1) << 11) - 1024) & 4095);
-        w_u16(collision + 148, 80);
-        sub_800475A8(collision);
+        w_u16(r_u32(node + 16) + 136, heading);
+        w_u16(r_u32(node + 16) + 148, 80);
+        sub_800475A8(r_u32(node + 16));
     }
     sub_80032A20(node + 36);
     if ((sint32)r_u32(address + 16 + 4 * r_u16(address + 24)) < 6000 && mode == 1)

@@ -3,6 +3,7 @@
 
 uint32 sub_800294B4(uint32 kind, uint32 count, uint32 interval, uint32 first, uint32 last)
 {
+    FUNCTION_MARKER(0x800294B4, "SLES_007.30");
     uint32 node = sub_80032EF0(), active;
     if (!node)
         return 0;
@@ -20,14 +21,18 @@ uint32 sub_800294B4(uint32 kind, uint32 count, uint32 interval, uint32 first, ui
 
 uint32 sub_8003A160(void)
 {
+    FUNCTION_MARKER(0x8003A160, "SLES_007.30");
     return r_u16(0x80068754 + 2 * (sub_80011B8C() & 15));
 }
 
 uint32 sub_8003A194(uint32 node)
 {
-    uint32 coordinate, span, kind, side, first_height, last_height, reward, result;
-    w_u16(node + 18, r_u16(node + 18) + 1);
-    if (r_u16(node + 18) < r_u16(node + 16))
+    FUNCTION_MARKER(0x8003A194, "SLES_007.30");
+    uint32 coordinate, span, kind, side, first_height, last_height, reward, result, tick, limit, count, random;
+    tick = r_u16(node + 18);
+    limit = r_u16(node + 16);
+    w_u16(node + 18, tick + 1);
+    if (r_u16(node + 18) < limit)
     {
         result = r_u16(0x80071940);
         if (result)
@@ -42,9 +47,11 @@ uint32 sub_8003A194(uint32 node)
         w_u16(0x8007172C, result);
         return result;
     }
+    count = r_u16(node + 14);
     span = (uint16)(r_u16(node + 22) - r_u16(node + 20));
-    w_u16(node + 14, r_u16(node + 14) - 1);
-    coordinate = r_u16(node + 20) + ((uint16)(span * (sub_80011B8C() & 31)) >> 5);
+    w_u16(node + 14, count - 1);
+    random = sub_80011B8C() & 31;
+    coordinate = r_u16(node + 20) + ((uint16)(span * random) >> 5);
     kind = r_u16(node + 12);
     if (!kind)
     {
@@ -80,7 +87,8 @@ uint32 sub_8003A194(uint32 node)
 
 uint32 sub_80023948(uint32 region, uint32 offset, uint32 kind, uint32 reward)
 {
-    uint32 node = sub_80032EF0(), mesh, child, motion, contact, hitbox, model, result;
+    FUNCTION_MARKER(0x80023948, "SLES_007.30");
+    uint32 node = sub_80032EF0(), mesh, child, motion, contact, hitbox, model, result, count;
     if (!node)
         return node;
     w_u32(node + 8, 36);
@@ -115,6 +123,7 @@ uint32 sub_80023948(uint32 region, uint32 offset, uint32 kind, uint32 reward)
     w_u16(mesh + 26, (result - 1024) & 4095);
     w_u32(mesh + 12, r_u32(mesh + 12) - 8000);
     result = 8 * (sub_80011B8C() & 255);
+    count = r_u16(0x8007172C) + 1;
     w_u32(mesh + 12, r_u32(mesh + 12) - result);
     w_u16(node + 108, 0xFFFF);
     w_u16(node + 110, 0);
@@ -123,13 +132,14 @@ uint32 sub_80023948(uint32 region, uint32 offset, uint32 kind, uint32 reward)
     w_u16(node + 112, kind);
     w_u16(node + 118, 0);
     w_u16(node + 120, reward);
-    w_u16(0x8007172C, r_u16(0x8007172C) + 1);
+    w_u16(0x8007172C, count);
     return result;
 }
 
 uint32 sub_80029688(uint32 first, uint32 first_offset, uint32 last, uint32 last_offset, uint32 reward)
 {
-    uint32 node = sub_80032EF0(), mesh, child, motion, collision, result;
+    FUNCTION_MARKER(0x80029688, "SLES_007.30");
+    uint32 node = sub_80032EF0(), mesh, child, motion, collision, result, active;
     if (!node)
         return 40;
     w_u32(node + 8, 40);
@@ -160,13 +170,15 @@ uint32 sub_80029688(uint32 first, uint32 first_offset, uint32 last, uint32 last_
     w_u32(node + 16, child);
     w_u16(node + 122, reward);
     result = (sub_80011B8C() & 63) + 64;
+    active = r_u16(0x8007172C);
     w_u16(node + 124, result);
-    w_u16(0x8007172C, r_u16(0x8007172C) + 1);
+    w_u16(0x8007172C, active + 1);
     return result;
 }
 
 uint32 sub_80029844(uint32 first, uint32 first_offset, uint32 last, uint32 last_offset, uint32 reward)
 {
+    FUNCTION_MARKER(0x80029844, "SLES_007.30");
     uint32 node = sub_80032EF0(), actor, motion, collision, mesh, i, result;
     if (!node)
         return node;
@@ -182,8 +194,9 @@ uint32 sub_80029844(uint32 first, uint32 first_offset, uint32 last, uint32 last_
     w_u32(node + 80, collision);
     for (i = 0; i < 12; ++i)
         sub_80047534(collision, r_u32(r_u32(node + 12)) + 168 * (i + 1), 0);
+    actor = r_u32(node + 12);
     w_u16(node + 16, 26);
-    w_u32(node + 20, r_u32(r_u32(node + 12) + 4));
+    w_u32(node + 20, r_u32(actor + 4));
     w_u16(node + 38, 0xFFFF);
     mesh = r_u32(r_u32(node + 12));
     w_u32(node + 100, 0);
@@ -207,6 +220,7 @@ uint32 sub_80029844(uint32 first, uint32 first_offset, uint32 last, uint32 last_
 
 uint32 sub_80046C98(uint32 first, uint32 last)
 {
+    FUNCTION_MARKER(0x80046C98, "SLES_007.30");
     uint32 x = r_u32(last) - r_u32(first), z = r_u32(last + 8) - r_u32(first + 8);
     uint32 distance = sub_8005CBB8(x * x + z * z);
     return (uint16)sub_80046B84(x, z, distance);
@@ -219,7 +233,7 @@ static uint32 gallery_axis_angle(uint32 first, uint32 last, sint32 distance)
     uint32 table = (sint32)a < (sint32)b ? 0x800BC9C0 : 0x800BC1B4;
     sint32 numerator = (sint32)(((sint32)a < (sint32)b ? a : b) << 10), ratio;
     if (!distance || (distance == -1 && numerator == (sint32)0x80000000))
-        return draft_unknown_return("8001FDE0 DIV BREAK");
+        abort();
     ratio = numerator / distance;
     if (ratio >= 1024)
         ratio = 1023;
@@ -228,6 +242,7 @@ static uint32 gallery_axis_angle(uint32 first, uint32 last, sint32 distance)
 
 uint32 sub_8001FDE0(uint32 position, uint32 target, uint32 angles, uint32 speed)
 {
+    FUNCTION_MARKER(0x8001FDE0, "SLES_007.30");
     uint32 x = r_u32(target) - r_u32(position), y = r_u32(target + 4) - r_u32(position + 4), z = r_u32(target + 8) - r_u32(position + 8);
     uint32 vector[3], address, angle;
     sint32 distance = (sint32)sub_8005CBB8(x * x + y * y + z * z);
@@ -267,10 +282,11 @@ uint32 sub_8001FDE0(uint32 position, uint32 target, uint32 angles, uint32 speed)
 
 static void gallery_move_mesh(uint32 mesh, uint32 velocity, uint32 speed)
 {
-    uint32 i;
+    uint32 i, heading;
     w_u16(0x1F800020, r_u16(mesh + 24));
+    heading = r_u16(mesh + 26);
     w_u16(0x1F800024, 0);
-    w_u16(0x1F800022, r_u16(mesh + 26));
+    w_u16(0x1F800022, heading);
     sub_8005D3C8(0x1F800020, 0x1F800000);
     w_u16(0x1F800020, 0);
     w_u16(0x1F800022, 0);
@@ -282,7 +298,8 @@ static void gallery_move_mesh(uint32 mesh, uint32 velocity, uint32 speed)
 
 void sub_80039F40(uint32 node)
 {
-    uint32 mesh = r_u32(node + 12), x, y, z, pad, collision;
+    FUNCTION_MARKER(0x80039F40, "SLES_007.30");
+    uint32 mesh = r_u32(node + 12), x, y, z, pad, collision, floor;
     sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
     sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
     if (r_u32(r_u32(node + 16) + 128) || r_u16(node + 26) || (sint32)r_u32(node + 20) < (sint32)r_u32(mesh + 12))
@@ -309,8 +326,9 @@ void sub_80039F40(uint32 node)
         w_u32(mesh + 20, pad);
         w_u16(node + 26, 1);
     }
-    w_u32(node + 20, sub_80046324(r_u32(mesh + 8), r_u32(mesh + 16), node + 24));
+    floor = sub_80046324(r_u32(mesh + 8), r_u32(mesh + 16), node + 24);
     collision = r_u32(node + 16);
+    w_u32(node + 20, floor);
     w_u32(collision + 132, 8);
     w_u16(r_u32(node + 16) + 136, r_u16(mesh + 26));
     w_u16(r_u32(node + 16) + 148, 160);
@@ -321,6 +339,7 @@ void sub_80039F40(uint32 node)
 
 uint32 sub_80029554(uint32 position, uint32 reward, uint32 player)
 {
+    FUNCTION_MARKER(0x80029554, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh, x, y, z, pad, result;
     if (!node)
         return 39;
@@ -355,6 +374,7 @@ uint32 sub_80029554(uint32 position, uint32 reward, uint32 player)
 
 void sub_8003A4D8(uint32 node)
 {
+    FUNCTION_MARKER(0x8003A4D8, "SLES_007.30");
     uint32 mesh = r_u32(node + 12), player;
     if (sub_8001FDE0(mesh + 8, node + 32, mesh + 24, 500))
     {
@@ -385,8 +405,9 @@ static void gallery_target_burst(uint32 position, uint32 child)
 
 void sub_8003A684(uint32 node)
 {
+    FUNCTION_MARKER(0x8003A684, "SLES_007.30");
     uint32 motion = r_u32(node + 20), mesh = r_u32(node + 12), child = r_u32(node + 16);
-    uint32 x, y, z, pad, channel, volume, floor_height;
+    uint32 x, y, z, pad, channel, volume, floor_height, count, score, distance, moving;
     if ((sint16)r_u16(motion + 28))
     {
         x = r_u32(motion);
@@ -409,8 +430,10 @@ void sub_8003A684(uint32 node)
         sub_80029554(mesh + 8, r_u16(node + 122), r_u16(r_u32(node + 24) + 138));
         sub_8003A630(node);
         sub_80032FD0(node);
-        w_u16(0x8007172C, r_u16(0x8007172C) - 1);
-        w_u16(0x80071940, r_u16(0x80071940) + 2);
+        count = r_u16(0x8007172C);
+        score = r_u16(0x80071940);
+        w_u16(0x8007172C, count - 1);
+        w_u16(0x80071940, score + 2);
         sub_800502F4(24);
         return;
     }
@@ -420,7 +443,13 @@ void sub_8003A684(uint32 node)
     sub_800325CC(node + 44, mesh + 8, floor_height, 1);
     if ((sint16)r_u16(node + 50))
         w_u32(node + 44, (uint32)-2024 - 4 * (sub_80011B8C() & 511));
-    if (r_u16(0x80071940) && sub_80030E5C(mesh + 8, node + 28, r_u16(node + 124), r_u16(node + 124)))
+    moving = 0;
+    if (r_u16(0x80071940))
+    {
+        distance = r_u16(node + 124);
+        moving = sub_80030E5C(mesh + 8, node + 28, distance, distance);
+    }
+    if (moving)
     {
         sub_8005178C(mesh + 8, 1000, mesh + 24, r_u16(node + 120), node + 52);
         motion = r_u32(node + 20);
@@ -463,8 +492,9 @@ static void gallery_falling_target_burst(uint32 mesh, uint32 child)
 
 void sub_800353C8(uint32 node)
 {
+    FUNCTION_MARKER(0x800353C8, "SLES_007.30");
     uint32 motion = r_u32(node + 20), mesh = r_u32(node + 12), child = r_u32(node + 16);
-    uint32 x, y, z, pad, channel, volume, floor_height, region;
+    uint32 x, y, z, pad, channel, volume, floor_height, region, count, score;
     if ((sint16)r_u16(motion + 28))
     {
         x = r_u32(motion);
@@ -487,13 +517,17 @@ void sub_800353C8(uint32 node)
         sub_80029554(mesh + 8, r_u16(node + 120), r_u16(r_u32(node + 28) + 138));
         sub_80034CE8(node);
         sub_80032FD0(node);
-        w_u16(0x8007172C, r_u16(0x8007172C) - 1);
-        w_u16(0x80071940, r_u16(0x80071940) + 2);
+        count = r_u16(0x8007172C);
+        score = r_u16(0x80071940);
+        w_u16(0x8007172C, count - 1);
+        w_u16(0x80071940, score + 2);
         sub_800502F4(24);
         return;
     }
+    x = r_u32(mesh + 8);
+    z = r_u32(mesh + 16);
     w_u16(mesh + 26, r_u16(mesh + 26) + 64);
-    floor_height = sub_80046324(r_u32(mesh + 8), r_u32(mesh + 16), node + 108);
+    floor_height = sub_80046324(x, z, node + 108);
     region = r_u16(node + 108);
     w_u32(node + 104, floor_height);
     if (region != 0xFFFF)
@@ -529,7 +563,8 @@ void sub_800353C8(uint32 node)
 
 void sub_8003EC18(uint32 node)
 {
-    uint32 actor_record = node + 12, motion, mesh, state, x, y, z, pad, channel, volume, floor_height;
+    FUNCTION_MARKER(0x8003EC18, "SLES_007.30");
+    uint32 actor_record = node + 12, motion, mesh, state, x, y, z, pad, channel, volume, floor_height, score, finished, phase, distance;
     if (r_u16(node + 186) != 2047)
         w_u16(node + 186, r_u16(node + 186) + 1);
     motion = r_u32(node + 76);
@@ -561,8 +596,9 @@ void sub_8003EC18(uint32 node)
         volume = (uint16)sub_80044F58(16000);
         sub_8004486C(1, channel, 9, 800, volume, r_u16(0x80071A20));
         sub_80029554(mesh + 8, r_u16(node + 178), r_u16(r_u32(node + 80) + 138));
+        score = r_u16(0x80071940);
         w_u32(node + 100, (uint32)-3000);
-        w_u16(0x80071940, r_u16(0x80071940) + 2);
+        w_u16(0x80071940, score + 2);
         sub_800502F4(24);
         w_u16(node + 182, 1);
         sub_80057A14(node + 16, 5);
@@ -570,14 +606,16 @@ void sub_8003EC18(uint32 node)
     state = r_u16(actor_record + 170);
     if (state == 1)
     {
+        finished = r_u8(actor_record + 24);
         w_u16(actor_record + 168, 0);
-        if (r_u8(actor_record + 24))
+        if (finished)
             goto cleanup;
     }
     else if (state == 2)
     {
+        finished = r_u8(actor_record + 24);
         w_u16(actor_record + 168, 0);
-        if (r_u8(actor_record + 24))
+        if (finished)
         {
             w_u16(actor_record + 170, 0);
             w_u16(actor_record + 174, 2047);
@@ -586,8 +624,9 @@ void sub_8003EC18(uint32 node)
     }
     else if (state == 3)
     {
+        finished = r_u16(actor_record + 94);
         w_u16(actor_record + 168, r_u16(actor_record + 172) >> 1);
-        if ((sint16)r_u16(actor_record + 94))
+        if ((sint16)finished)
         {
             w_u16(actor_record + 170, 0);
             w_u16(actor_record + 174, 2047);
@@ -596,8 +635,9 @@ void sub_8003EC18(uint32 node)
     }
     else if (!state)
     {
+        phase = r_u16(actor_record + 174) & 31;
         w_u16(actor_record + 168, r_u16(actor_record + 172));
-        if (!(r_u16(actor_record + 174) & 31) && (uint8)sub_80011B8C() >= 201)
+        if (!phase && (uint8)sub_80011B8C() >= 201)
         {
             if ((uint8)sub_80011B8C() >= 129)
             {
@@ -615,7 +655,10 @@ void sub_8003EC18(uint32 node)
     floor_height = sub_80046324(r_u32(mesh + 8), r_u32(mesh + 16), actor_record + 164);
     w_u32(actor_record + 160, floor_height);
     sub_800325CC(actor_record + 88, mesh + 8, floor_height, 1);
-    if (!r_u16(0x80071940) || !sub_80030E5C(mesh + 8, actor_record + 72, r_u16(actor_record + 168), r_u16(actor_record + 168)))
+    if (!r_u16(0x80071940))
+        goto cleanup;
+    distance = r_u16(actor_record + 168);
+    if (!sub_80030E5C(mesh + 8, actor_record + 72, distance, distance))
         goto cleanup;
     sub_8005178C(mesh + 8, 1000, mesh + 24, r_u16(actor_record + 164), actor_record + 96);
     sub_800475F4(r_u32(actor_record + 68));
@@ -634,7 +677,8 @@ cleanup:
 
 uint32 sub_80023B78(void)
 {
-    uint32 region = 8000, sum, node, first, last, result;
+    FUNCTION_MARKER(0x80023B78, "SLES_007.30");
+    uint32 region = 8000, sum, node, first, last, result, count;
     sint32 span, product;
     if (r_u8(0x800AFFB0))
     {
@@ -667,15 +711,17 @@ uint32 sub_80023B78(void)
         region = r_u16(0x80071728) - 1;
     result = sub_80011B8C();
     sub_8005129C((uint32)(sint32)(sint16)region, (result & 63) + 32, node + 12);
-    w_u16(node + 28, 0);
+    count = r_u16(0x800715CC);
     result = r_u32(node + 16) - 100;
+    w_u16(node + 28, 0);
     w_u32(node + 16, result);
-    w_u16(0x800715CC, r_u16(0x800715CC) + 1);
+    w_u16(0x800715CC, count + 1);
     return result;
 }
 
 uint32 sub_80035724(uint32 node)
 {
+    FUNCTION_MARKER(0x80035724, "SLES_007.30");
     uint32 result = (uint16)sub_80015B70(node + 12, (uint16)(r_u16(node + 28) + 194), 4, 0, 128);
     if (result)
     {

@@ -2,11 +2,12 @@
 #include "xport.h"
 #include "game_draft_signatures.h"
 #include <string.h>
-extern uint32 sub_800CA778(void), sub_800CA880(void), sub_800CA338(uint32), sub_800CAD5C(uint32), sub_800CC138(uint32, uint32), sub_800CBE20(uint32, uint32), sub_800CC740(void);
+extern uint32 sub_800CA778(void), sub_800CA880(void), sub_800CA338(uint32), sub_800CAD5C(uint32), sub_800CC138(uint32, uint32), sub_800CBE20(uint32, uint32);
 extern uint32 sub_80068468(uint32), sub_8005C228(uint32, uint32), sub_8005C068(uint32), sub_8005C058(uint32), sub_8005C078(uint32);
-extern uint32 sub_8005DFE4(uint32), sub_8005B278(uint32), sub_8005E814(uint32), sub_8005E648(uint32), sub_8005E5D8(uint32), sub_80060D78(uint32);
+extern uint32 sub_8005DFE4(uint32), sub_8005B278(uint32), sub_8005E814(uint32), sub_8005E648(uint32), sub_80060D78(uint32);
 uint32 sub_800CAAA8(void);
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA668(void)
 {
     static const uint32 addresses[] = {0x800D08BCu, 0x800D08B8u, 0x800D0B18u, 0x800D0B1Cu, 0x800D0B20u, 0x800D08B4u, 0x800D0B40u};
@@ -19,7 +20,9 @@ uint32 sub_800CA668(void)
     }
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA6F0(void)
 {
     static const uint32 addresses[] = {0x800D08BCu, 0x800D08B8u, 0x800D0B18u, 0x800D0B1Cu, 0x800D0B20u, 0x800D08B4u, 0x800D0B40u};
@@ -28,7 +31,9 @@ uint32 sub_800CA6F0(void)
         result = sub_80011AF8(r_u32(addresses[i]));
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CAB38(void)
 {
     for (;;)
@@ -43,7 +48,9 @@ uint32 sub_800CAB38(void)
             return 0;
     }
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CAAA8(void)
 {
     for (;;)
@@ -58,7 +65,9 @@ uint32 sub_800CAAA8(void)
             return 0;
     }
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CAFBC(void)
 {
     uint32 directory[10], carrier = draft_local_address(directory, sizeof(directory)), i, j, destination;
@@ -83,7 +92,9 @@ uint32 sub_800CAFBC(void)
         sub_800CAD5C(i);
     return sub_800CAAA8() ? r_u32(0x800D0B48u) : (uint32)-1;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC1D0(void)
 {
     uint32 page, index;
@@ -92,7 +103,9 @@ uint32 sub_800CC1D0(void)
             sub_800CC138(index, page);
     return page < 3u;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CBC5C(void)
 {
     uint32 file, i, name = r_u32(0x800D06C0u);
@@ -108,12 +121,16 @@ uint32 sub_800CBC5C(void)
     }
     return 0;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CB130(void)
 {
     return 15u - r_u32(0x800D0B4Cu);
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC234(uint32 index)
 {
     uint32 i, result = 0;
@@ -121,12 +138,16 @@ uint32 sub_800CC234(uint32 index)
         result += (uint32)((sint32)r_u32(0x800D08D8u + 40u * i) >> 13);
     return (uint16)result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC288(uint32 index)
 {
     return (uint16)(r_u32(0x800D08D8u + 40u * (uint16)index) >> 13);
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CBF64(uint32 file)
 {
     uint32 i, source = r_u32(0x800D08B4u) + 64u * (uint16)file;
@@ -134,12 +155,16 @@ uint32 sub_800CBF64(uint32 file)
         sub_800CBE20(i, source + 2u * i);
     return i < 32u;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CB8B8(void)
 {
     return sub_800CAAA8() ? sub_8005C058(0x800D0B24u) == 1u : 0u;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CBB80(uint32 file)
 {
     uint32 i = 0, source = 0x800D08C0u + 40u * (uint16)file;
@@ -154,6 +179,7 @@ uint32 sub_800CBB80(uint32 file)
     w_u8(0x800D0B29u + i, 0);
     return sub_8005C078(0x800D0B24u) == 1u;
 }
+#endif
 
 uint32 sub_800CC4A8(void)
 {
@@ -183,6 +209,7 @@ uint32 sub_800CC7D4(uint32 mode)
     return sub_80044A5C(1);
 }
 
+#if 0 /* Replaced card or fullscreen I/O */
 void sub_800CE21C(uint32 first, uint32 count)
 {
     uint32 packet, x, y, shade, ordering;
@@ -216,10 +243,12 @@ void sub_800CE21C(uint32 first, uint32 count)
         w_u32(ordering, (r_u32(ordering) & 0xFF000000u) | (packet & 0xFFFFFFu));
     }
 }
+#endif
 
 extern uint32 sub_800CA224(uint32 character, uint32 group);
 extern uint32 sub_8005C088(uint32 character);
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CABC8(uint32 text)
 {
     uint32 padding = 0, i;
@@ -232,7 +261,9 @@ uint32 sub_800CABC8(uint32 text)
     }
     return 0;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CAC18(uint32 text)
 {
     uint8 original[64];
@@ -266,7 +297,9 @@ uint32 sub_800CAC18(uint32 text)
     } while ((uint16)input < 64u);
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC068(uint32 index, uint32 color, uint32 page)
 {
     uint32 destination = r_u32(0x800D0B18u + 4u * (uint16)page) + 512u * (uint16)index, i;
@@ -274,7 +307,9 @@ uint32 sub_800CC068(uint32 index, uint32 color, uint32 page)
         w_u16(destination + 2u * i, color);
     return i < 256u;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC0AC(uint32 index, uint32 pixels, uint32 palette, uint32 page)
 {
     uint32 destination = r_u32(0x800D0B18u + 4u * (uint16)page) + 512u * (uint16)index, i;
@@ -286,8 +321,11 @@ uint32 sub_800CC0AC(uint32 index, uint32 pixels, uint32 palette, uint32 page)
     }
     return i / 8u < 16u;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CBE00(uint32 character)
 {
     return sub_8005C088((uint16)character);
 }
+#endif

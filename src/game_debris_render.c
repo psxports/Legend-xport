@@ -9,6 +9,7 @@ static void debris_light(uint32 color)
 
 uint32 sub_80036DB4(uint32 node)
 {
+    FUNCTION_MARKER(0x80036DB4, "SLES_007.30");
     static const uint32 sizes[6] = {20, 28, 32, 24, 36, 40};
     static const uint32 opcodes[6] = {32, 48, 36, 40, 56, 44};
     uint32 floor_height, packet, primitive, kind, depth, link, i, stride, length;
@@ -41,7 +42,7 @@ uint32 sub_80036DB4(uint32 node)
     if (kind > 5)
     {
         w_u32(0x80071680, packet);
-        return 0;
+        return kind << 2;
     }
     for (i = 0; i < 6; ++i)
         draft_gte_data(i, r_u32(node + 72 + 4 * i));
@@ -98,6 +99,7 @@ uint32 sub_80036DB4(uint32 node)
     length = sizes[kind] / 4 - 1;
     link = r_u32(0x8007184C) + 4 * depth;
     w_u32(packet, r_u32(link) | (length << 24));
+    link = r_u32(0x8007184C) + 4 * depth;
     w_u32(link, packet & 0xFFFFFF);
     w_u32(packet + (kind == 1 ? 20 : kind == 4 ? 28 : 4), draft_gte_read(22));
     w_u8(packet + 3, length);

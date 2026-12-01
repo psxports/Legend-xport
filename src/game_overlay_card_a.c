@@ -16,6 +16,7 @@ extern uint32 sub_8005C048(uint32);
 extern uint32 sub_8005E2F0(uint32, uint32);
 extern uint32 sub_8005DFE4(uint32);
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA638(uint32 source, uint32 destination, uint32 size)
 {
     uint32 result = size, i;
@@ -26,7 +27,9 @@ uint32 sub_800CA638(uint32 source, uint32 destination, uint32 size)
     }
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CB144(uint32 destination, uint32 source, uint32 size)
 {
     uint32 result = size, i, offset;
@@ -39,7 +42,9 @@ uint32 sub_800CB144(uint32 destination, uint32 source, uint32 size)
     }
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CB1D4(uint32 index, uint32 *x, uint32 *y, uint16 *clut_x, uint16 *clut_y, uint32 *u, uint32 *v)
 {
     uint32 item = 0x800C0564u + 16u * (uint16)index, i, count, result;
@@ -59,7 +64,9 @@ uint32 sub_800CB1D4(uint32 index, uint32 *x, uint32 *y, uint16 *clut_x, uint16 *
     }
     return result;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CB2D8(uint32 x, uint32 y, uint32 u, uint32 v, uint32 destination)
 {
     sint16 rect[4] = {(sint16)x, (sint16)y, 64, 256};
@@ -72,7 +79,9 @@ uint32 sub_800CB2D8(uint32 x, uint32 y, uint32 u, uint32 v, uint32 destination)
             w_u8(destination++, (uint8)((r_u8(pixels + offset + column) >> 4) | (r_u8(pixels + offset + column + 1) << 4)));
     return sub_80011AF8(pixels);
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC138(uint32 index, uint32 page)
 {
     index = (uint16)index;
@@ -81,7 +90,9 @@ uint32 sub_800CC138(uint32 index, uint32 page)
         return sub_800CC0AC(index, r_u32(0x800D08B8u) + 384 * index + (uint16)(page << 7), r_u32(0x800D08BCu) + 32 * index, page);
     return sub_800CC068(index, 0x1084u, page);
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CBE20(uint32 index, uint32 source)
 {
     uint32 out = r_u32(0x800D0B40u) + ((uint16)index << 9), i, j, bits;
@@ -104,7 +115,9 @@ uint32 sub_800CBE20(uint32 index, uint32 source)
         w_u16(out + 2 * i, 0);
     return 0;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CAD5C(uint32 index)
 {
     uint32 data = sub_80011A98(8192), i, attempt, name, base, fd;
@@ -146,7 +159,9 @@ uint32 sub_800CAD5C(uint32 index)
     w_u8(0x800D0B54u + index, 0);
     return sub_80011AF8(data);
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CB3D0(uint32 existing)
 {
     uint32 palette = sub_80011A98(32), icons[3], x, y, u, v, i, j, data, payload, sum = 0, fd, name;
@@ -230,7 +245,9 @@ uint32 sub_800CB3D0(uint32 existing)
     sub_80011AF8(data);
     return 0;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CA224(uint32 character, uint32 group)
 {
     uint32 marker = 0;
@@ -255,3 +272,4 @@ uint32 sub_800CA224(uint32 character, uint32 group)
         return r_u16(0x800D067Cu + 2 * (character - marker - 31));
     return r_u16(0x800D0670u + 4 * (uint8)group) + character - r_u16(0x800D0672u + 4 * (uint8)group);
 }
+#endif

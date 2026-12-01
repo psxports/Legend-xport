@@ -4,6 +4,7 @@
 
 uint32 sub_80032854(uint32 mesh, uint32 flags)
 {
+    FUNCTION_MARKER(0x80032854, "SLES_007.30");
     uint32 channel, volume;
     flags &= 65535u;
     w_u32(0x1F800028u, 0u);

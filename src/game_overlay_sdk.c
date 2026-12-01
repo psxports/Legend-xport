@@ -5,14 +5,23 @@
 
 static uint32 missing_directory_service(const char *name)
 {
+#if defined(_DEBUG)
     fprintf(stderr, "Legend BIOS adapter missing: %s\n", name);
     fflush(stderr);
+#endif
     abort();
 }
 
 uint32 sub_8005C228(uint32 path, uint32 directory)
 {
-    return missing_directory_service("firstfile / 8005C228");
+    uint32 length = 0;
+    const char *pattern;
+    void *record;
+    while (r_u8(path + length))
+        ++length;
+    pattern = legend_native_pointer(path, length + 1);
+    record = legend_native_pointer(directory, 40);
+    return firstfile(pattern, record) ? directory : 0;
 }
 
 uint32 sub_8005C068(uint32 directory)

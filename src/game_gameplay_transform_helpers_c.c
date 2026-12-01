@@ -4,6 +4,7 @@
 
 void sub_8001A518(uint32 mesh)
 {
+    FUNCTION_MARKER(0x8001A518, "SLES_007.30");
     uint32 parent = r_u32(mesh + 96);
     if (parent)
     {
@@ -16,6 +17,7 @@ void sub_8001A518(uint32 mesh)
 
 uint32 sub_8001A59C(uint32 mesh)
 {
+    FUNCTION_MARKER(0x8001A59C, "SLES_007.30");
     uint32 parent = r_u32(mesh + 96), matrix, column, i;
     if (!parent)
         return parent + 32;

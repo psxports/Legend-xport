@@ -2,10 +2,11 @@
 #include "xport.h"
 #include "game_draft_signatures.h"
 
-extern uint32 sub_800449A0(uint32 channel);
+extern void sub_800449A0(uint32 channel);
 
 uint32 sub_80033638(uint32 node)
 {
+    FUNCTION_MARKER(0x80033638, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_80011AF8(r_u32(node + 16));
     sub_80011AF8(r_u32(node + 20));
@@ -14,11 +15,13 @@ uint32 sub_80033638(uint32 node)
 
 uint32 sub_8003468C(uint32 node)
 {
+    FUNCTION_MARKER(0x8003468C, "SLES_007.30");
     return sub_8001A3F4(r_u32(node + 12));
 }
 
 uint32 sub_80034CE8(uint32 node)
 {
+    FUNCTION_MARKER(0x80034CE8, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_8001A3F4(r_u32(node + 16));
     sub_80011AF8(r_u32(node + 20));
@@ -28,6 +31,7 @@ uint32 sub_80034CE8(uint32 node)
 
 uint32 sub_800376A8(uint32 node)
 {
+    FUNCTION_MARKER(0x800376A8, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_8001A3F4(r_u32(node + 16));
     return sub_80011AF8(r_u32(node + 20));
@@ -35,11 +39,13 @@ uint32 sub_800376A8(uint32 node)
 
 uint32 sub_80037B5C(uint32 node)
 {
+    FUNCTION_MARKER(0x80037B5C, "SLES_007.30");
     return sub_8001A3F4(r_u32(node + 12));
 }
 
 uint32 sub_80037DC4(uint32 node)
 {
+    FUNCTION_MARKER(0x80037DC4, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_8001A3F4(r_u32(node + 16));
     return sub_80011AF8(r_u32(node + 20));
@@ -47,38 +53,45 @@ uint32 sub_80037DC4(uint32 node)
 
 uint32 sub_80038218(uint32 node)
 {
+    FUNCTION_MARKER(0x80038218, "SLES_007.30");
     return sub_8001A3F4(r_u32(node + 12));
 }
 
 uint32 sub_800386F4(uint32 node)
 {
+    FUNCTION_MARKER(0x800386F4, "SLES_007.30");
     return sub_80011AF8(r_u32(node + 12));
 }
 
 uint32 sub_80039984(uint32 node)
 {
+    FUNCTION_MARKER(0x80039984, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     return sub_80011AF8(r_u32(node + 16));
 }
 
 uint32 sub_80039E00(uint32 node)
 {
+    FUNCTION_MARKER(0x80039E00, "SLES_007.30");
     return sub_8001EE58(r_u32(node + 12));
 }
 
 uint32 sub_80039F04(uint32 node)
 {
+    FUNCTION_MARKER(0x80039F04, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     return sub_80011AF8(r_u32(node + 16));
 }
 
 uint32 sub_8003A4B4(uint32 node)
 {
+    FUNCTION_MARKER(0x8003A4B4, "SLES_007.30");
     return sub_8001A3F4(r_u32(node + 12));
 }
 
 uint32 sub_8003A630(uint32 node)
 {
+    FUNCTION_MARKER(0x8003A630, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_8001A3F4(r_u32(node + 16));
     sub_80011AF8(r_u32(node + 20));
@@ -87,18 +100,21 @@ uint32 sub_8003A630(uint32 node)
 
 uint32 sub_8003AEA8(uint32 node)
 {
+    FUNCTION_MARKER(0x8003AEA8, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     return sub_80011AF8(r_u32(node + 72));
 }
 
 uint32 sub_8003B9E4(uint32 node)
 {
+    FUNCTION_MARKER(0x8003B9E4, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     return sub_8001A3F4(r_u32(node + 16));
 }
 
 uint32 sub_8003C3EC(uint32 node)
 {
+    FUNCTION_MARKER(0x8003C3EC, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_80011AF8(r_u32(node + 20));
     return sub_80011AF8(r_u32(node + 16));
@@ -106,12 +122,14 @@ uint32 sub_8003C3EC(uint32 node)
 
 uint32 sub_8003C7B8(uint32 node)
 {
+    FUNCTION_MARKER(0x8003C7B8, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     return sub_80011AF8(r_u32(node + 16));
 }
 
 uint32 sub_8003E668(uint32 node)
 {
+    FUNCTION_MARKER(0x8003E668, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_8001A3F4(r_u32(node + 16));
     sub_8001A3F4(r_u32(node + 20));
@@ -120,6 +138,7 @@ uint32 sub_8003E668(uint32 node)
 
 uint32 sub_8003EBD0(uint32 node)
 {
+    FUNCTION_MARKER(0x8003EBD0, "SLES_007.30");
     sub_80011AF8(r_u32(node + 76));
     sub_80011AF8(r_u32(node + 80));
     return sub_8001EE58(r_u32(node + 12));
@@ -127,6 +146,7 @@ uint32 sub_8003EBD0(uint32 node)
 
 uint32 sub_8003B314(uint32 node)
 {
+    FUNCTION_MARKER(0x8003B314, "SLES_007.30");
     sub_8001A3F4(r_u32(node + 12));
     sub_80011AF8(r_u32(node + 72));
     if (r_u16(node + 120) == 0xFFFF)
@@ -137,6 +157,7 @@ uint32 sub_8003B314(uint32 node)
 
 uint32 sub_8003F638(void)
 {
+    FUNCTION_MARKER(0x8003F638, "SLES_007.30");
     uint32 node = r_u32(0x80071868);
     while (node)
     {

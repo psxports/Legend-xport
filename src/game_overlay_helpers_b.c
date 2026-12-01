@@ -12,7 +12,6 @@ extern uint32 sub_8005DFE4(uint32 mode);
 extern uint32 sub_8005B278(uint32 mode);
 extern uint32 sub_8005E814(uint32 environment);
 extern uint32 sub_8005E648(uint32 environment);
-extern uint32 sub_8005E5D8(uint32 ordering_table);
 
 uint32 sub_800CCCAC(uint32 x, uint32 y, uint32 shade)
 {
@@ -23,8 +22,10 @@ uint32 sub_800CCCAC(uint32 x, uint32 y, uint32 shade)
 
 void sub_800CD160(uint32 index)
 {
+    static char options_help[] = "SELECT OPTION - LEFT RIGHT CHANGE";
+    static char saves_help[] = "SELECT L1 SAVE - SELECT R1 LOAD";
     if ((r_u16(0x800719D0u) & 63u) >= 9u)
-        sub_800CC6A8(r_u32(0x800D0724u + (index & 65535u) * 4u), 216, 128, 128, 128, 0);
+        sub_800CC6A8(index ? draft_local_address(saves_help, sizeof(saves_help)) : draft_local_address(options_help, sizeof(options_help)), 216, 128, 128, 128, 0);
 }
 
 uint32 sub_800CCDA8(uint32 selection, uint32 count)
@@ -101,6 +102,7 @@ void sub_800CC740(void)
         w_u16(0x800717F4u, 0);
 }
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC2B4(void)
 {
     uint32 tile = 0, group = 0, phase = r_u16(0x800719D0u) >> 4;
@@ -136,7 +138,9 @@ uint32 sub_800CC2B4(void)
     } while ((tile & 65535u) < 15u);
     return 0;
 }
+#endif
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CBFC4(void)
 {
     uint32 i, source = r_u32(0x800D0B40u);
@@ -153,6 +157,7 @@ uint32 sub_800CBFC4(void)
     }
     return 0;
 }
+#endif
 
 uint32 sub_800CF7D4(uint32 index, uint32 texture_offset)
 {
@@ -161,6 +166,7 @@ uint32 sub_800CF7D4(uint32 index, uint32 texture_offset)
     return sub_800180D4((uint32)(sint32)(sint16)(96u * (index & 65535u) + 96u), (uint32)((sint16)r_u16(0x800D08A0u) + 190), 2497, (texture_offset & 65535u) + 204u, shade, shade, shade);
 }
 
+#if 0 /* Replaced card or fullscreen I/O */
 uint32 sub_800CC8C8(uint32 update)
 {
     uint16 buttons, consumed;
@@ -188,6 +194,7 @@ uint32 sub_800CC8C8(uint32 update)
     sub_80045048(0);
     return sub_80044A5C(1);
 }
+#endif
 
 static uint32 overlay_bar_allocate(uint32 words, uint32 command)
 {

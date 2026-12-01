@@ -3,6 +3,7 @@
 
 uint32 sub_8002AA44(uint32 region, uint32 offset, uint32 variant)
 {
+    FUNCTION_MARKER(0x8002AA44, "SLES_007.30");
     uint32 node = sub_80032EF0(), mesh, collision, heading, result;
     if (!node)
         return 50;
@@ -38,23 +39,25 @@ uint32 sub_8002AA44(uint32 region, uint32 offset, uint32 variant)
 
 uint32 sub_8003C7F4(uint32 node)
 {
+    FUNCTION_MARKER(0x8003C7F4, "SLES_007.30");
     uint32 mesh = r_u32(node + 12), proximity[8], collision, velocity, phase, cleanup_hint;
-    uint32 angle, channel, volume, result;
+    uint32 angle, channel, volume, result, heading;
     sub_80051F74(mesh + 8, draft_local_address(proximity, sizeof(proximity)));
     sub_80044CC0(r_u32(mesh + 8), r_u32(mesh + 16));
     sub_80044DC8(r_u32(mesh + 8), r_u32(mesh + 16));
-    angle = sub_80046D0C((uint32)(sint32)(sint16)r_u16(mesh + 28));
+    angle = sub_80046D0C(r_s16(mesh + 28));
     velocity = r_u32(node + 32) + ((sint16)angle < 0 ? 128 : (uint32)-128);
     velocity -= (uint32)((sint32)(sint16)angle >> 2);
     w_u32(node + 32, velocity);
     phase = r_u32(node + 28) + velocity;
     w_u32(node + 28, phase);
     w_u16(mesh + 28, (sint32)phase >> 8);
+    heading = (((r_u16(0x800719D0) & 1) << 11) - 1024) & 4095;
     collision = r_u32(node + 16);
     w_u32(collision + 132, 0x8002);
-    w_u16(collision + 136, (((r_u16(0x800719D0) & 1) << 11) - 1024) & 4095);
-    w_u16(collision + 148, 80);
-    sub_800475A8(collision);
+    w_u16(r_u32(node + 16) + 136, heading);
+    w_u16(r_u32(node + 16) + 148, 80);
+    sub_800475A8(r_u32(node + 16));
     sub_80046278(r_u16(node + 24));
     legend_render_mesh_for_region_check(mesh, &cleanup_hint);
     if (((uint16)(angle - 1) < 399 && r_u16(node + 36) && (sint32)r_u32(node + 32) < 0) || ((uint16)(angle + 399) < 399 && !r_u16(node + 36) && (sint32)r_u32(node + 32) > 0))

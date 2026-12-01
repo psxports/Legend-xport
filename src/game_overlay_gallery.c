@@ -339,7 +339,6 @@ uint32 legend_gallery_run(void)
     sub_800451B8(0, 1, 0, 2);
     while ((sint16)r_u16(0x8007194C) != 255 || (sint16)r_u16(0x800717A4))
     {
-        w_u32(0x80071700, sub_8005C008(0x1F8003FC));
         sub_80011BB8();
         sub_80058678();
         sub_80048EB8();
@@ -368,7 +367,6 @@ uint32 legend_gallery_run(void)
         sub_8003076C();
         sub_8002FC3C();
         sub_800485D0(r_u32(0x8007184C) + 9996);
-        sub_8005C008(r_u32(0x80071700));
         sub_8004BD40();
         sub_800140DC();
         sub_80045048(0);

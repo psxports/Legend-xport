@@ -4,6 +4,7 @@
 
 uint32 sub_8004E570(uint32 kind)
 {
+    FUNCTION_MARKER(0x8004E570, "SLES_007.30");
     uint32 packet = r_u32(0x80071680), ot, i;
     kind = (uint16)kind;
     w_u32(0x80071680, packet + 40);

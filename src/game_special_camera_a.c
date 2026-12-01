@@ -5,6 +5,7 @@
 
 uint32 sub_8002030C(uint32 target)
 {
+    FUNCTION_MARKER(0x8002030C, "SLES_007.30");
     uint32 x, y, z, position;
     if (target)
     {
@@ -36,6 +37,7 @@ uint32 sub_8002030C(uint32 target)
 
 void sub_800203EC(uint32 x, uint32 angle, uint32 z, uint32 mode)
 {
+    FUNCTION_MARKER(0x800203EC, "SLES_007.30");
     w_u32(0x800BC034, x);
     w_u16(0x800BC03C, angle);
     w_u32(0x800BC038, z);
@@ -44,6 +46,7 @@ void sub_800203EC(uint32 x, uint32 angle, uint32 z, uint32 mode)
 
 void sub_80020414(uint32 x, uint32 y, uint32 z, uint32 mode)
 {
+    FUNCTION_MARKER(0x80020414, "SLES_007.30");
     w_u16(0x800BC09C, x);
     w_u16(0x800BC09E, y);
     w_u16(0x800BC0A0, z);
@@ -52,6 +55,7 @@ void sub_80020414(uint32 x, uint32 y, uint32 z, uint32 mode)
 
 uint32 sub_8002095C(uint32 current, uint32 target)
 {
+    FUNCTION_MARKER(0x8002095C, "SLES_007.30");
     sint32 divisor = r_s32(0x800BC068);
     uint32 difference = target - current, maximum, minimum, step, result;
 
@@ -75,6 +79,7 @@ uint32 sub_8002095C(uint32 current, uint32 target)
 
 uint32 sub_80021170(uint32 current, uint32 target)
 {
+    FUNCTION_MARKER(0x80021170, "SLES_007.30");
     sint32 delta = (sint16)sub_80046D0C((uint32)(sint32)(sint16)(target - current));
     sint32 step = delta >> 3;
     if (!step && delta)
@@ -84,6 +89,7 @@ uint32 sub_80021170(uint32 current, uint32 target)
 
 uint32 sub_80021F28(void)
 {
+    FUNCTION_MARKER(0x80021F28, "SLES_007.30");
     uint16 tile[4];
     uint32 pointer, x, y, z, pad, kind, yaw, result;
     tile[0] = 0xFFFF;

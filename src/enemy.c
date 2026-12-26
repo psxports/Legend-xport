@@ -1,4 +1,5 @@
 #include "enemy.h"
+#include "hd.h"
 #include "audio.h"
 #include "billboards.h"
 #include "camera.h"
@@ -2156,7 +2157,8 @@ frame_tail:
     }
     if (proximity.distance[proximity.nearest] < 9000)
         effects_add_radar_marker(mesh->pos.axis, 1);
-    billboards_draw_ground_shadow(actor->shadow);
+    if (!hd_enabled())
+        billboards_draw_ground_shadow(actor->shadow);
     lighting_set_ground_light(actor->region);
     if (actor->fire_timer)
     {

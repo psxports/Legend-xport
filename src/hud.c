@@ -1,4 +1,5 @@
 #include "hud.h"
+#include "hd.h"
 #include "audio.h"
 #include "camera.h"
 #include "campaign.h"
@@ -344,20 +345,27 @@ void hud_draw_stage(void)
         else
         {
             hud_draw_pickup_messages();
+            hd_anchor(HD_RIGHT);
             hud_draw_radar();
+            hd_anchor(HD_CENTER);
             if (players[0].active)
             {
+                hd_anchor(HD_LEFT);
                 hud_draw_player(&players[0], 30);
                 hud_draw_player_energy(&players[0], 30);
             }
             if (players[1].active)
             {
+                hd_anchor(HD_RIGHT);
                 hud_draw_player(&players[1], 218);
                 hud_draw_player_energy(&players[1], 346);
             }
+            hd_anchor(HD_CENTER);
             if (stage_events.boss_visible)
                 hud_draw_opponent_health(stage_events.boss_kind, stage_events.boss_health, stage_events.boss_max, 128);
+            hd_anchor(HD_TIMER);
             hud_draw_stage_timer();
+            hd_anchor(HD_CENTER);
             if (!stage_events.game_over_tick)
             {
                 mode = (sint16)stage_events.player_mode;
@@ -367,7 +375,11 @@ void hud_draw_stage(void)
                     mode = (sint16)stage_events.player_mode;
                 }
                 if (mode == 1)
+                {
+                    hd_anchor(HD_HINT);
                     hud_draw_route_arrow();
+                    hd_anchor(HD_CENTER);
+                }
             }
         }
     }
@@ -395,13 +407,17 @@ static uint32 hud_draw_stage_timer(void)
     }
     tens = game_progress.time_left / 10;
     units = game_progress.time_left % 10;
+    const SPRITE_DEFINITION *left = textures_get_spr_definition(tens + 245);
+    const SPRITE_DEFINITION *right = textures_get_spr_definition(units + 245);
+    sint32 span = 28 + left->origin_x - right->origin_x + right->width - 1;
+    uint32 x = hd_scanout_width() / 2 - span / 2 + left->origin_x;
     if ((uint32)game_progress.time_left < 10)
     {
-        display_draw_shaded_spr(164, 40, 1, tens + 245, 128, 0, 0);
-        return display_draw_shaded_spr(192, 40, 1, units + 245, 128, 0, 0);
+        display_draw_shaded_spr(x, 40, 1, tens + 245, 128, 0, 0);
+        return display_draw_shaded_spr(x + 28, 40, 1, units + 245, 128, 0, 0);
     }
-    display_draw_spr(164, 40, 1, tens + 245);
-    return display_draw_spr(192, 40, 1, units + 245);
+    display_draw_spr(x, 40, 1, tens + 245);
+    return display_draw_spr(x + 28, 40, 1, units + 245);
 }
 
 static uint32 hud_draw_radar(void)
@@ -437,7 +453,15 @@ static uint32 hud_draw_radar(void)
             geometry_workspace.vertex.axis[2] = (uint16)(angle - 4096 + game_camera.rot[1] & 0xFFF);
             RotMatrix(&geometry_workspace.vertex.val, &geometry_workspace.matrix);
             geometry_load_rot(0);
+            static const GEOMETRY_VERTEX marker[4] = {
+                {.val = {-13, -13, 0, 0}},
+                {.val = {0, -100, 0, 0}},
+                {.val = {0, 6, 0, 0}},
+                {.val = {13, -13, 0, 0}},
+            };
+            uint8 *packet = game_frame.packet_cursor;
             hud_draw_radar_marker(entry->kind);
+            hd_record_panel(packet, entry, &geometry_workspace.vertex.val, 2720, marker);
             ++i;
         } while ((uint16)i < (uint32)game_frame.marker_count);
         height = game_frame.radar_height;
@@ -704,6 +728,7 @@ static void hud_draw_route_arrow(void)
     xport_gte_write_control(7, 4080);
     display_check_packet_space(game_frame.packet_cursor, 40);
     packet = game_frame.packet_cursor;
+    const SVECTOR angles = geometry_workspace.vertex.val;
     origin_x = textures_get_spr_definition(160)->origin_x;
     geometry_workspace.vertex.axis[2] = (uint16)0;
     game_frame.packet_cursor = packet + 40;
@@ -742,6 +767,17 @@ static void hud_draw_route_arrow(void)
         poly->p[i].uv.v = (uint8)textures_get_spr_definition(160)->v + (i & 2 ? (uint8)textures_get_spr_definition(160)->height - 1 : 0);
     }
     poly->p[2].xy.xy = xport_gte_read_data(14);
+    if (hd_enabled())
+    {
+        const SPRITE_DEFINITION *sprite = textures_get_spr_definition(160);
+        GEOMETRY_VERTEX corners[4] = {0};
+        for (i = 0; i < 4; ++i)
+        {
+            corners[i].axis[0] = 8 * (2 * frame - origin_x + (i & 1 ? sprite->width : 0));
+            corners[i].axis[1] = 8 * ((i & 2 ? sprite->height : 0) - origin_y);
+        }
+        hd_record_panel(packet, sprite, &angles, 4080, corners);
+    }
     AddPrim((game_frame.ordering_table + 1), packet);
     SetGeomOffset(old_x, old_y);
 }
@@ -1313,6 +1349,7 @@ uint32 hud_select_stage(void)
     game_frame.fade_step = -64;
     game_frame.number = 0;
     game_frame.buffer = 0;
+    display_reset_clock();
     game_frame.fade_blend = 2;
     display_set_frame_clear_color(1, 0, 0, 0);
     audio_set_fade(256, 0, 256, 0);

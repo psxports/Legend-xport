@@ -1,4 +1,5 @@
 #include "ovl_gallery.h"
+#include "hd.h"
 #include "audio.h"
 #include "billboards.h"
 #include "camera.h"
@@ -659,9 +660,17 @@ static uint32 gallery_draw_overlay(void)
     else
     {
         if (players[0].active)
+        {
+            hd_anchor(HD_LEFT);
             gallery_draw_hud(&players[0], 20);
+            hd_anchor(HD_CENTER);
+        }
         if (players[1].active)
+        {
+            hd_anchor(HD_RIGHT);
             gallery_draw_hud(&players[1], 228);
+            hd_anchor(HD_CENTER);
+        }
     }
     return gallery_update_countdown();
 }
@@ -1147,7 +1156,7 @@ void gallery_update_bouncing_target(OBJECT *node)
         node->prop.body->yaw = mesh->rot.axis[1];
         collision_register_body(node->prop.body);
         collision_register_defense(node->prop.defense);
-        billboards_draw_ground_shadow(node->prop.shadow);
+        billboards_draw_model_shadow(node->prop.shadow);
         lighting_set_ground_light(node->prop.region);
         mesh_render_draw_vertex_lit(mesh);
     }
@@ -1227,7 +1236,7 @@ void gallery_update_falling_target(OBJECT *node)
         node->prop.body->yaw = mesh->rot.axis[1];
         collision_register_body(node->prop.body);
         collision_register_defense(node->prop.defense);
-        billboards_draw_ground_shadow(node->prop.shadow);
+        billboards_draw_model_shadow(node->prop.shadow);
         lighting_set_ground_light(node->prop.region);
         mesh_render_draw_lit(mesh);
     }
@@ -1341,7 +1350,7 @@ void gallery_update_running_target(OBJECT *node)
         goto cleanup;
     billboards_align_ground_shadow(mesh->pos.axis, 1000, &mesh->rot, node->prop.region, node->prop.shadow);
     collision_register_defense(node->prop.defense);
-    billboards_draw_ground_shadow(node->prop.shadow);
+    billboards_draw_model_shadow(node->prop.shadow);
     models_pose_skeleton(&node->prop.anim, node->prop.skeleton);
     models_apply_anim_motion(mesh->pos.axis, &node->prop.anim, ((sint16)mesh->rot.axis[1]));
     models_advance_anim(&node->prop.anim);

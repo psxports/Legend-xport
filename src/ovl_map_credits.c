@@ -1,4 +1,5 @@
 #include "ovl_map_credits.h"
+#include "hd.h"
 #include "audio.h"
 #include "controls.h"
 #include "display.h"
@@ -112,6 +113,7 @@ void world_map_show(uint32 dst, uint32 bonus)
     game_frame.number = 0;
     textures_reset_tex_counts();
     game_frame.buffer = 0;
+    display_reset_clock();
     scenery_load_background(12, 0, 0);
     scenery_load_background(13, 1, 0);
     scenery_load_background(14, 2, 0);
@@ -128,6 +130,7 @@ void world_map_show(uint32 dst, uint32 bonus)
     {
         controls_poll_pads();
         display_begin_frame();
+        hd_set_menu();
         ClearOTagR(game_frame.ordering_table, 2500);
         if (vel)
         {
@@ -379,6 +382,7 @@ uint32 credits_show(void)
     game_frame.fade_step = -64;
     game_frame.number = 0;
     game_frame.buffer = 0;
+    display_reset_clock();
     game_frame.fade_blend = 2;
     display_set_frame_clear_color(1, 0, 0, 0);
     audio_set_fade(240, 0, 240, 0);

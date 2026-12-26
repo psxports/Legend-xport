@@ -1,4 +1,5 @@
 #include "billboards.h"
+#include "hd.h"
 #include "camera.h"
 #include "display.h"
 #include "geometry.h"
@@ -8,6 +9,7 @@
 
 uint32 billboards_draw_scaled(const uint32 *pos, uint32 tex, uint32 x_scale, uint32 y_scale, uint32 blend, uint32 shade)
 {
+    GEOMETRY_VERTEX corners[4];
     FUNCTION_MARKER(0x80016738, "SLES_007.30");
     uint32 transform_y, transform_z;
 
@@ -69,6 +71,7 @@ uint32 billboards_draw_scaled(const uint32 *pos, uint32 tex, uint32 x_scale, uin
                 poly->rgbc.g = shade;
                 poly->rgbc.b = shade;
 
+                corners[0] = geometry_workspace.vertex;
                 poly->p[0].xy.xy = xport_gte_read_data(14);
                 geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] + (sint32)(((sint16)desc->width) * x_scale) / 2048);
 
@@ -80,6 +83,7 @@ uint32 billboards_draw_scaled(const uint32 *pos, uint32 tex, uint32 x_scale, uin
                 if (blend)
                     poly->p[1].attr = clut | game_frame.blend_pages[(uint16)blend - 1];
 
+                corners[1] = geometry_workspace.vertex;
                 poly->p[1].xy.xy = xport_gte_read_data(14);
                 geometry_workspace.vertex.axis[1] = (uint16)(geometry_workspace.vertex.axis[1] + (sint32)(((sint16)desc->height) * y_scale) / 2048);
 
@@ -88,6 +92,7 @@ uint32 billboards_draw_scaled(const uint32 *pos, uint32 tex, uint32 x_scale, uin
                 xport_gte_execute(0x180001);
                 poly->p[0].attr = desc->clut;
 
+                corners[3] = geometry_workspace.vertex;
                 poly->p[3].xy.xy = xport_gte_read_data(14);
                 geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] - (sint32)(((sint16)desc->width) * x_scale) / 2048);
 
@@ -103,7 +108,16 @@ uint32 billboards_draw_scaled(const uint32 *pos, uint32 tex, uint32 x_scale, uin
                 poly->p[3].uv.u = (uint8)desc->u + (uint8)desc->width - 1;
                 poly->p[3].uv.v = (uint8)desc->v + (uint8)desc->height - 1;
 
+                corners[2] = geometry_workspace.vertex;
                 poly->p[2].xy.xy = xport_gte_read_data(14);
+                hd_set_billboard(pos, NULL);
+                hd_scale_billboard((sint32)x_scale / 2048.0f, (sint32)y_scale / 2048.0f);
+                for (uint32 j = 0; j < 4; ++j)
+                {
+                    corners[j].axis[0] = (j & 1 ? desc->width : 0) - desc->origin_x;
+                    corners[j].axis[1] = (j & 2 ? desc->height : 0) - desc->origin_y;
+                }
+                hd_record_quad(packet, pos, tex, corners);
                 if (((sint32)geometry_workspace.vector.axis[2] >> 4) - 1u < 0x9C3)
                 {
                     AddPrim((game_frame.ordering_table + ((sint32)geometry_workspace.vector.axis[2] >> 4)), packet);
@@ -117,6 +131,7 @@ uint32 billboards_draw_scaled(const uint32 *pos, uint32 tex, uint32 x_scale, uin
 
 uint32 billboards_draw_shifted(const uint32 *pos, uint32 tex, uint32 x_shift, uint32 y_shift, uint32 blend, uint32 shade)
 {
+    GEOMETRY_VERTEX corners[4];
     FUNCTION_MARKER(0x80016358, "SLES_007.30");
     uint32 transform_y, transform_z;
     uint32 shift_x = x_shift & 31, shift_y = y_shift & 31;
@@ -178,6 +193,7 @@ uint32 billboards_draw_shifted(const uint32 *pos, uint32 tex, uint32 x_shift, ui
                 poly->rgbc.g = shade;
                 poly->rgbc.b = shade;
 
+                corners[0] = geometry_workspace.vertex;
                 poly->p[0].xy.xy = xport_gte_read_data(14);
                 geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] + ((uint32)(sint16)desc->width << shift_x));
 
@@ -189,6 +205,7 @@ uint32 billboards_draw_shifted(const uint32 *pos, uint32 tex, uint32 x_shift, ui
                 if (blend)
                     poly->p[1].attr = clut | game_frame.blend_pages[(uint16)blend - 1];
 
+                corners[1] = geometry_workspace.vertex;
                 poly->p[1].xy.xy = xport_gte_read_data(14);
                 geometry_workspace.vertex.axis[1] = (uint16)(geometry_workspace.vertex.axis[1] + ((uint32)(sint16)desc->height << shift_y));
 
@@ -197,6 +214,7 @@ uint32 billboards_draw_shifted(const uint32 *pos, uint32 tex, uint32 x_shift, ui
                 xport_gte_execute(0x180001);
                 poly->p[0].attr = desc->clut;
 
+                corners[3] = geometry_workspace.vertex;
                 poly->p[3].xy.xy = xport_gte_read_data(14);
                 geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] - ((uint32)(sint16)desc->width << shift_x));
 
@@ -212,7 +230,10 @@ uint32 billboards_draw_shifted(const uint32 *pos, uint32 tex, uint32 x_shift, ui
                 poly->p[3].uv.u = (uint8)desc->u + (uint8)desc->width - 1;
                 poly->p[3].uv.v = (uint8)desc->v + (uint8)desc->height - 1;
 
+                corners[2] = geometry_workspace.vertex;
                 poly->p[2].xy.xy = xport_gte_read_data(14);
+                hd_set_billboard(pos, NULL);
+                hd_record_quad(packet, pos, tex, corners);
                 if (((sint32)geometry_workspace.vector.axis[2] >> 4) - 1u < 0x9C3)
                 {
                     AddPrim((game_frame.ordering_table + (uint32)((sint32)geometry_workspace.vector.axis[2] >> 4)), packet);
@@ -222,6 +243,12 @@ uint32 billboards_draw_shifted(const uint32 *pos, uint32 tex, uint32 x_shift, ui
         }
     }
     return result;
+}
+
+void billboards_draw_model_shadow(const uint32 corners[4][4])
+{
+    if (!hd_enabled())
+        billboards_draw_ground_shadow(corners);
 }
 
 void billboards_draw_ground_shadow(const uint32 corners[4][4])
@@ -299,6 +326,13 @@ void billboards_draw_ground_shadow(const uint32 corners[4][4])
     poly->rgbc.b = 64;
     poly->p[1].attr = page | mode;
     poly->p[3].xy.xy = xport_gte_read_data(14);
+    GEOMETRY_VERTEX points[4] = {
+        {.val = vertices[0]},
+        {.val = vertices[1]},
+        {.val = vertices[3]},
+        {.val = vertices[2]},
+    };
+    hd_record_shadow(packet, corners, points);
     game_frame.packet_cursor = packet + 40;
     AddPrim((game_frame.ordering_table + depth), packet);
 }
@@ -433,6 +467,7 @@ uint32 billboards_draw_rotated_spr(uint32 x, uint32 y, uint32 bucket, uint32 spr
         if ((sint32)bucket >= 2500)
             bucket = 2499;
         ordering = (game_frame.ordering_table + bucket);
+        hd_record_flip(packet, desc, x, y, angle, width, height);
         AddPrim(ordering, packet);
         result = *ordering;
     }
@@ -449,6 +484,7 @@ static uint32 billboards_project_enemy_support(void)
 
 uint32 billboards_draw_sized(const uint32 *pos, uint32 tex, uint32 width, uint32 height, uint32 semitransparency, uint32 shade, uint32 depth_bias)
 {
+    GEOMETRY_VERTEX corners[4];
     const SPRITE_DEFINITION *desc;
     FUNCTION_MARKER(0x80015F54, "SLES_007.30");
     uint8 *packet;
@@ -484,16 +520,19 @@ uint32 billboards_draw_sized(const uint32 *pos, uint32 tex, uint32 width, uint32
     poly->rgbc.r = shade;
     poly->rgbc.g = shade;
     poly->rgbc.b = shade;
+    corners[0] = geometry_workspace.vertex;
     poly->p[0].xy.xy = depth;
     geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] + width);
     depth = billboards_project_enemy_support();
     poly->p[1].attr = desc->page;
     if ((uint16)semitransparency)
         poly->p[1].attr |= game_frame.blend_pages[(uint16)semitransparency - 1];
+    corners[1] = geometry_workspace.vertex;
     poly->p[1].xy.xy = depth;
     geometry_workspace.vertex.axis[1] = (uint16)(geometry_workspace.vertex.axis[1] + height);
     depth = billboards_project_enemy_support();
     poly->p[0].attr = desc->clut;
+    corners[3] = geometry_workspace.vertex;
     poly->p[3].xy.xy = depth;
     geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] - width);
     depth = billboards_project_enemy_support();
@@ -505,7 +544,10 @@ uint32 billboards_draw_sized(const uint32 *pos, uint32 tex, uint32 width, uint32
     poly->p[2].uv.v = (uint8)desc->v + (uint8)desc->height - 1;
     poly->p[3].uv.u = (uint8)desc->u + (uint8)desc->width - 1;
     poly->p[3].uv.v = (uint8)desc->v + (uint8)desc->height - 1;
+    corners[2] = geometry_workspace.vertex;
     poly->p[2].xy.xy = depth;
+    hd_set_billboard(pos, NULL);
+    hd_record_quad(packet, pos, tex, corners);
     depth = (sint32)geometry_workspace.vector.axis[2] >> 4;
     if (depth - 1 < 2499)
     {
@@ -524,6 +566,7 @@ static uint32 billboards_project_gameplay_vertex(void)
 
 uint32 billboards_draw_rotated(const uint32 *pos, uint32 tex, uint32 mode, SVECTOR *rot)
 {
+    GEOMETRY_VERTEX corners[4];
     const SPRITE_DEFINITION *item;
     FUNCTION_MARKER(0x80016F80, "SLES_007.30");
     uint32 depth;
@@ -563,15 +606,18 @@ uint32 billboards_draw_rotated(const uint32 *pos, uint32 tex, uint32 mode, SVECT
     }
     setPolyFT4(poly);
     poly->rgbc.code = 0x2C;
+    corners[0] = geometry_workspace.vertex;
     poly->p[0].xy.xy = i;
     geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] + ((uint32)(sint32)(sint16)item->width << shift));
     i = billboards_project_gameplay_vertex();
     poly->rgbc.code &= 0xFE;
+    corners[1] = geometry_workspace.vertex;
     poly->p[1].xy.xy = i;
     geometry_workspace.vertex.axis[1] = (uint16)(geometry_workspace.vertex.axis[1] + ((uint32)(sint32)(sint16)item->height << shift));
     i = billboards_project_gameplay_vertex();
     poly->p[1].attr = item->page;
     poly->p[0].attr = item->clut;
+    corners[3] = geometry_workspace.vertex;
     poly->p[3].xy.xy = i;
     geometry_workspace.vertex.axis[0] = (uint16)(geometry_workspace.vertex.axis[0] - ((uint32)(sint32)(sint16)item->width << shift));
     i = billboards_project_gameplay_vertex();
@@ -583,7 +629,10 @@ uint32 billboards_draw_rotated(const uint32 *pos, uint32 tex, uint32 mode, SVECT
     poly->p[2].uv.v = (uint8)item->v + (uint8)item->height - 1;
     poly->p[3].uv.u = (uint8)item->u + (uint8)item->width - 1;
     poly->p[3].uv.v = (uint8)item->v + (uint8)item->height - 1;
+    corners[2] = geometry_workspace.vertex;
     poly->p[2].xy.xy = i;
+    hd_set_billboard(pos, rot);
+    hd_record_quad(packet, pos, tex, corners);
     AddPrim((game_frame.ordering_table + depth), packet);
     return 1;
 }
@@ -598,6 +647,7 @@ static uint32 billboards_project(void)
 
 uint32 billboards_draw_flipped(const uint32 *pos, uint32 tex, uint32 scale_shift, uint32 blend, uint32 shade, uint32 flip)
 {
+    GEOMETRY_VERTEX corners[4];
     const SPRITE_DEFINITION *metadata;
     FUNCTION_MARKER(0x800173DC, "SLES_007.30");
     uint8 *packet;
@@ -637,6 +687,7 @@ uint32 billboards_draw_flipped(const uint32 *pos, uint32 tex, uint32 scale_shift
     poly->rgbc.r = shade;
     poly->rgbc.g = shade;
     poly->rgbc.b = shade;
+    corners[0] = geometry_workspace.vertex;
     poly->p[0].xy.xy = x;
     width = (uint32)(sint32)(sint16)metadata->width << shift;
     geometry_workspace.vertex.axis[0] = (uint16)((uint16)flip ? (uint32)geometry_workspace.vertex.axis[0] - width : (uint32)geometry_workspace.vertex.axis[0] + width);
@@ -644,10 +695,12 @@ uint32 billboards_draw_flipped(const uint32 *pos, uint32 tex, uint32 scale_shift
     poly->p[1].attr = metadata->page;
     if ((uint16)blend)
         poly->p[1].attr = metadata->page | game_frame.blend_pages[(uint16)blend - 1];
+    corners[1] = geometry_workspace.vertex;
     poly->p[1].xy.xy = x;
     geometry_workspace.vertex.axis[1] = (uint16)(geometry_workspace.vertex.axis[1] + ((uint32)(sint32)(sint16)metadata->height << shift));
     x = billboards_project();
     poly->p[0].attr = metadata->clut;
+    corners[3] = geometry_workspace.vertex;
     poly->p[3].xy.xy = x;
     width = (uint32)(sint32)(sint16)metadata->width << shift;
     geometry_workspace.vertex.axis[0] = (uint16)((uint16)flip ? (uint32)geometry_workspace.vertex.axis[0] + width : (uint32)geometry_workspace.vertex.axis[0] - width);
@@ -660,7 +713,10 @@ uint32 billboards_draw_flipped(const uint32 *pos, uint32 tex, uint32 scale_shift
     poly->p[2].uv.v = (uint8)metadata->v + (uint8)metadata->height - 1;
     poly->p[3].uv.u = (uint8)metadata->u + (uint8)metadata->width - 1;
     poly->p[3].uv.v = (uint8)metadata->v + (uint8)metadata->height - 1;
+    corners[2] = geometry_workspace.vertex;
     poly->p[2].xy.xy = x;
+    hd_set_billboard(pos, NULL);
+    hd_record_quad(packet, pos, tex, corners);
     depth = (sint32)geometry_workspace.vector.axis[2] >> 4;
     if (depth - 16 < 2484)
     {

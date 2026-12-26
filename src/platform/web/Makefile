@@ -16,6 +16,7 @@ APP_SOURCES := $(PROJECT_ROOT)/src/animated_surface.c \
 	$(PROJECT_ROOT)/src/enemy.c \
 	$(PROJECT_ROOT)/src/geometry.c \
 	$(PROJECT_ROOT)/src/ground.c \
+	$(PROJECT_ROOT)/src/hd.c \
 	$(PROJECT_ROOT)/src/hud.c \
 	$(PROJECT_ROOT)/src/lighting.c \
 	$(PROJECT_ROOT)/src/mesh_render.c \

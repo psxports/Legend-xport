@@ -1,4 +1,5 @@
 #include "animated_surface.h"
+#include "hd.h"
 #include "audio.h"
 #include "billboards.h"
 #include "camera.h"
@@ -137,7 +138,7 @@ void animated_surface_update_falling_trail_object(OBJECT *node)
     node->drop.col->heading = heading;
     node->drop.col->strength = 80;
     collision_register_attack(node->drop.col);
-    billboards_draw_ground_shadow(node->drop.shadow);
+    billboards_draw_model_shadow(node->drop.shadow);
     if (nearby.distance[nearby.nearest] < 8000)
         effects_add_radar_marker(root->pos.axis, 1);
     phase = game_frame.number & 3;
@@ -219,7 +220,8 @@ static sint32 animated_surface_overlaps(const POLY_GT4 *poly, uint32 vertical, s
         if (val > maximum)
             maximum = val;
     }
-    return minimum < limit && maximum > 0;
+    sint32 margin = vertical ? 0 : hd_margin();
+    return minimum < limit + margin && maximum > -margin;
 }
 
 /* Native helper for the original packed vertex loads */
@@ -233,6 +235,7 @@ static void animated_surface_draw_flat_mesh(MESH *mesh)
     uint32 *ordering = game_frame.ordering_table;
     uint32 kind, i, radius, depth, prim;
     uint32 *tag;
+    hd_begin_model(mesh);
     do
     {
         MODEL_RESOURCE *model = mesh->model;
@@ -257,6 +260,7 @@ static void animated_surface_draw_flat_mesh(MESH *mesh)
                                 models_rotate_mesh_columns(&mesh->matrix, &geometry_workspace.matrix);
                                 geometry_load_rot(0);
                             }
+                            hd_set_mesh(mesh, NULL);
                             const MODEL_SURFACE *surface = &model->surface;
                             for (kind = 0; kind < 6; ++kind)
                             {
@@ -274,7 +278,7 @@ static void animated_surface_draw_flat_mesh(MESH *mesh)
                                     else
                                         words[9] = words[9] & 0xFFFF0000 | face->tex[2].attribute;
                                     xport_gte_execute(0x1400006);
-                                    if ((sint32)xport_gte_read_data(24) > 0)
+                                    if (hd_front_face(mesh, (sint32)xport_gte_read_data(24), face, surface->vertices, 3 + (kind & 1)))
                                     {
                                         xport_gte_execute(0x158002D);
                                         depth = (sint32)xport_gte_read_data(7) >> 2;
@@ -319,6 +323,7 @@ static void animated_surface_draw_flat_mesh(MESH *mesh)
                                             }
                                             tag = ordering + depth;
                                             setlen(packet, packet_sizes[kind] / 4 - 1);
+                                            hd_record_face(packet, mesh, face, surface->vertices, 3 + (kind & 1), 1);
                                             AddPrim(tag, packet);
                                             packet += packet_sizes[kind];
                                         }
@@ -333,6 +338,7 @@ static void animated_surface_draw_flat_mesh(MESH *mesh)
         mesh = mesh->next;
     } while (mesh);
     game_frame.packet_cursor = packet;
+    hd_end_model(HD_UNLIT, NULL);
 }
 
 uint32 animated_surface_update_wave_surface(OBJECT *node)
@@ -349,7 +355,7 @@ uint32 animated_surface_update_wave_surface(OBJECT *node)
     uint32 *ordering;
     uint32 clut, page;
     uint32 countdown, sel = 8000;
-    GEOMETRY_VERTEX points[3] = {0};
+    GEOMETRY_VERTEX points[4] = {0};
     uint32 vel;
     sint32 color;
     sint32 depth;
@@ -408,7 +414,7 @@ uint32 animated_surface_update_wave_surface(OBJECT *node)
                 xport_gte_write_data(2 * i + 1, points[i].packed[1]);
             }
             xport_gte_execute(0x280030);
-            animated_surface_get_wave_vertex(node->water.corners, column + 1, row + 1, &points[0]);
+            animated_surface_get_wave_vertex(node->water.corners, column + 1, row + 1, &points[3]);
             xport_gte_execute(0x158002D);
             depth = (sint32)xport_gte_read_data(7) >> 2;
             if ((uint32)(depth + 199) >= 2499)
@@ -418,12 +424,12 @@ uint32 animated_surface_update_wave_surface(OBJECT *node)
             poly->p[0].xy.xy = xport_gte_read_data(12);
             poly->p[1].xy.xy = xport_gte_read_data(13);
             poly->p[2].xy.xy = xport_gte_read_data(14);
-            points[0].axis[1] += node->water.height[wave + 3 & 3];
-            xport_gte_write_data(0, points[0].packed[0]);
-            xport_gte_write_data(1, points[0].packed[1]);
+            points[3].axis[1] += node->water.height[wave + 3 & 3];
+            xport_gte_write_data(0, points[3].packed[0]);
+            xport_gte_write_data(1, points[3].packed[1]);
             xport_gte_execute(0x180001);
             poly->p[3].xy.xy = xport_gte_read_data(14);
-            if (!animated_surface_overlaps(poly, 0, 384) || !animated_surface_overlaps(poly, 1, 256))
+            if (!hd_enabled() && (!animated_surface_overlaps(poly, 0, 384) || !animated_surface_overlaps(poly, 1, 256)))
                 continue;
             setPolyGT4(poly);
             poly->p[0].rgbc.code = 60;
@@ -448,6 +454,7 @@ uint32 animated_surface_update_wave_surface(OBJECT *node)
             poly->p[3].uv.u = phase + 63;
             poly->p[3].rgbc.b = ((sint16)color + ((uint32)(uint16)color >> 15)) >> 1;
             poly->p[1].attr = page;
+            hd_record_water(packet, node, node->water.center.axis, node->water.corners, row, column, node->water.height);
             AddPrim((ordering + (uint32)(depth + 200)), packet);
             packet += 52;
         }

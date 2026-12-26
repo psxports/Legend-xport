@@ -1,4 +1,5 @@
 #include "scenery.h"
+#include "hd.h"
 #include "archive.h"
 #include "billboards.h"
 #include "camera.h"
@@ -373,7 +374,7 @@ static uint32 scenery_is_on_scr(uint8 *packet, uint32 count, uint32 spacing)
         if (y > maxy)
             maxy = y;
     }
-    return minx < 384 && maxx >= 0 && miny < 251 && maxy >= 0;
+    return minx < 384 + hd_margin() && maxx >= -hd_margin() && miny < 251 && maxy >= 0;
 }
 
 static uint32 scenery_draw_object(uint32 idx)
@@ -422,13 +423,13 @@ static uint32 scenery_draw_object(uint32 idx)
     xport_gte_write_data(1, geometry_workspace.vertex.packed[1]);
     xport_gte_execute(0x180001);
     geometry_workspace.vertex.axis[0] = ((uint16)object->radius);
-    result = (sint16)xport_gte_read_data(14) < 424;
+    result = (sint16)xport_gte_read_data(14) < 424 + hd_margin();
     if (!result)
         return result;
     xport_gte_write_data(0, geometry_workspace.vertex.packed[0]);
     xport_gte_write_data(1, geometry_workspace.vertex.packed[1]);
     xport_gte_execute(0x180001);
-    result = (sint16)xport_gte_read_data(14) < -40;
+    result = (sint16)xport_gte_read_data(14) < -40 - hd_margin();
     if (result)
         return result;
     for (i = 0; i != 2; ++i)
@@ -453,6 +454,7 @@ static uint32 scenery_draw_object(uint32 idx)
     }
     packet = game_frame.packet_cursor;
     ordering = game_frame.ordering_table;
+    hd_set_world(object->pos.axis);
     for (type = 0; type != 8; ++type)
     {
         uint32 count, n;
@@ -490,7 +492,7 @@ static uint32 scenery_draw_object(uint32 idx)
                 xport_gte_execute(0x1400006);
                 if (type == 4 || type == 5)
                     light = face->n;
-                if ((sint32)xport_gte_read_data(24) < 0)
+                if (hd_enabled() ? !hd_front_face(object, 0, face, vertices, 3 + quad) : (sint32)xport_gte_read_data(24) < 0)
                     continue;
             }
             xport_gte_execute(0x158002D);
@@ -509,7 +511,7 @@ static uint32 scenery_draw_object(uint32 idx)
                     words[7] = words[7] & 0xFFFF0000 | face->tex[2].uv;
                 words[(8 + 3 * spacing) / 4] = xport_gte_read_data(14);
             }
-            if (!scenery_is_on_scr(packet, quad ? 4 : 3, spacing))
+            if (hd_enabled() ? !hd_face_visible(vertices, face, 3 + quad) : !scenery_is_on_scr(packet, quad ? 4 : 3, spacing))
                 continue;
             if (type != 4 && type != 5)
                 light = face->n;
@@ -563,6 +565,8 @@ static uint32 scenery_draw_object(uint32 idx)
             }
             dst = ordering + depth + (type >= 6 ? 100 : 0);
             setlen(packet, output_sizes[type] / 4 - 1);
+            hd_record_face(packet, object, face, vertices, 3 + quad, type < 6);
+            hd_shade_face(packet, face, light == 0xffff ? NULL : scenery.normals, type, 0, type >= 4 && quad && lighting.has_points);
             AddPrim(dst, packet);
             if (type < 2 && light != 0xFFFF)
                 words[1] = xport_gte_read_data(22);
@@ -915,6 +919,8 @@ uint32 scenery_show_startup_image(void)
     second.screen.y = (sint16)val;
     first.screen.y = (sint16)val;
     PutDispEnv(&first);
+    hd_latch();
+    hd_show_image(&first);
     display_present(DISPLAY_FIELD);
     archive_prepare_whole_res(0);
     image = (uint32 *)archive_read_whole_res();
@@ -926,10 +932,14 @@ uint32 scenery_show_startup_image(void)
     DrawSync(0);
     archive_release_whole_res();
     PutDispEnv(&second);
+    hd_latch();
+    hd_show_image(&second);
     display_reset_clock();
     display_present(250 * DISPLAY_FIELD);
     startup_clear_video_memory();
     PutDispEnv(&game_frame.disp[0]);
+    hd_latch();
+    hd_show_image(&game_frame.disp[0]);
     display_present(DISPLAY_FIELD);
     return 0;
 }
@@ -942,6 +952,7 @@ uint32 scenery_fade_in_background(uint32 image)
     game_frame.number = 0;
     textures_reset_tex_counts();
     game_frame.buffer = 0;
+    display_reset_clock();
     scenery_load_background(image & 0xFFFF, 0, 0);
     game_frame.fade_level = 0xFE;
     game_frame.fade_step = -16;
@@ -955,8 +966,7 @@ uint32 scenery_fade_in_background(uint32 image)
         DrawSync(0);
         PutDrawEnv(game_frame.active_draw);
         PutDispEnv(game_frame.active_disp);
-        DrawOTag(game_frame.ordering_table + 2499);
-        display_present(DISPLAY_FIELD);
+        display_present_ordering_table(game_frame.ordering_table + 2499, DISPLAY_FIELD);
         game_frame.number += 1u;
         result = game_frame.buffer;
         active = game_frame.fade_step;
@@ -1089,13 +1099,14 @@ static uint32 scenery_is_water_visible(const POLY_GT4 *poly, uint32 vertical, si
         if (maximum < val)
             maximum = val;
     }
-    return minimum < limit && maximum > 0;
+    sint32 margin = vertical ? 0 : hd_margin();
+    return minimum < limit + margin && maximum > -margin;
 }
 
 uint32 scenery_update_waterfall(OBJECT *node)
 {
     FUNCTION_MARKER(0x800360E8, "SLES_007.30");
-    GEOMETRY_VERTEX vertices[3] = {0};
+    GEOMETRY_VERTEX vertices[4] = {0};
     uint32 region;
     sint32 kind;
     uint8 *packet;
@@ -1149,7 +1160,7 @@ uint32 scenery_update_waterfall(OBJECT *node)
                 xport_gte_write_data(i, vertices[i / 2].packed[i & 1]);
             }
             xport_gte_execute(0x280030);
-            scenery_get_waterfall_vertex(node->water.corners, column + 1, row + 1, &vertices[0]);
+            scenery_get_waterfall_vertex(node->water.corners, column + 1, row + 1, &vertices[3]);
             xport_gte_execute(0x158002D);
             depth = (sint32)xport_gte_read_data(7) >> 2;
             if (depth - 1 >= 2499)
@@ -1159,11 +1170,11 @@ uint32 scenery_update_waterfall(OBJECT *node)
             poly->p[0].xy.xy = xport_gte_read_data(12);
             poly->p[1].xy.xy = xport_gte_read_data(13);
             poly->p[2].xy.xy = xport_gte_read_data(14);
-            xport_gte_write_data(0, vertices[0].packed[0]);
-            xport_gte_write_data(1, vertices[0].packed[1]);
+            xport_gte_write_data(0, vertices[3].packed[0]);
+            xport_gte_write_data(1, vertices[3].packed[1]);
             xport_gte_execute(0x180001);
             poly->p[3].xy.xy = xport_gte_read_data(14);
-            if (!scenery_is_water_visible(poly, 0, 384) || !scenery_is_water_visible(poly, 1, 256))
+            if (!hd_enabled() && (!scenery_is_water_visible(poly, 0, 384) || !scenery_is_water_visible(poly, 1, 256)))
                 continue;
             setPolyGT4(poly);
             poly->p[0].rgbc.code = 60;
@@ -1181,6 +1192,7 @@ uint32 scenery_update_waterfall(OBJECT *node)
                 poly->p[i].uv.v = phase + (i >= 2 ? 63 : 0);
                 poly->p[i].uv.u = (i & 1) ? u1 : u0;
             }
+            hd_record_water(packet, node, node->water.center.axis, node->water.corners, row, column, NULL);
             AddPrim((ordering + depth), packet);
             packet += 52;
         }

@@ -1,4 +1,5 @@
 #include "ovl_shop.h"
+#include "hd.h"
 #include "audio.h"
 #include "camera.h"
 #include "campaign.h"
@@ -114,13 +115,17 @@ static void shop_draw_hud(void)
 {
     if (players[0].active)
     {
+        hd_anchor(HD_LEFT);
         hud_draw_player(&players[0], 20);
         shop_draw_wallet(&players[0], 20);
+        hd_anchor(HD_CENTER);
     }
     if (players[1].active)
     {
+        hd_anchor(HD_RIGHT);
         hud_draw_player(&players[1], 228);
         shop_draw_wallet(&players[1], 228);
+        hd_anchor(HD_CENTER);
     }
 }
 

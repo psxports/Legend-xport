@@ -120,6 +120,7 @@
     <ClCompile Include="..\..\enemy.c" />
     <ClCompile Include="..\..\geometry.c" />
     <ClCompile Include="..\..\ground.c" />
+    <ClCompile Include="..\..\hd.c" />
     <ClCompile Include="..\..\hud.c" />
     <ClCompile Include="..\..\lighting.c" />
     <ClCompile Include="..\..\mesh_render.c" />
@@ -168,6 +169,7 @@
     <ClInclude Include="..\..\enemy.h" />
     <ClInclude Include="..\..\geometry.h" />
     <ClInclude Include="..\..\ground.h" />
+    <ClInclude Include="..\..\hd.h" />
     <ClInclude Include="..\..\hud.h" />
     <ClInclude Include="..\..\lighting.h" />
     <ClInclude Include="..\..\mesh_render.h" />

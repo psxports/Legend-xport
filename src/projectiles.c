@@ -1,4 +1,5 @@
 #include "projectiles.h"
+#include "hd.h"
 #include "animated_surface.h"
 #include "audio.h"
 #include "billboards.h"
@@ -115,7 +116,7 @@ void projectiles_update_mesh(OBJECT *node)
         node->shot.col->strength = node->shot.strength;
         collision_register_attack(node->shot.col);
     }
-    billboards_draw_ground_shadow(node->shot.shadow);
+    billboards_draw_model_shadow(node->shot.shadow);
     lighting_set_ground_light(node->shot.region);
     if (!(node->shot.damage & 0x4000))
     {
@@ -191,7 +192,7 @@ void projectiles_update_falling_rock(OBJECT *node)
     col = node->drop.col;
     col->strength = 80;
     collision_register_attack(node->drop.col);
-    billboards_draw_ground_shadow(node->drop.shadow);
+    billboards_draw_model_shadow(node->drop.shadow);
     floor_height = node->drop.floor;
     camera_add_target(root->pos.ux, root->pos.uz, floor_height, ((sint32)(root->pos.uy - floor_height) >> 1) + floor_height, 0);
     effects_add_radar_marker(root->pos.axis, 1);
@@ -245,7 +246,7 @@ void projectiles_update_falling_assembly(OBJECT *node)
     col = node->drop.col;
     col->strength = 80;
     collision_register_attack(node->drop.col);
-    billboards_draw_ground_shadow(node->drop.shadow);
+    billboards_draw_model_shadow(node->drop.shadow);
     floor_height = node->drop.floor;
     camera_add_target(root->pos.ux, root->pos.uz, floor_height, ((sint32)(root->pos.uy - floor_height) >> 1) + floor_height, 0);
     effects_add_radar_marker(root->pos.axis, 1);
@@ -1639,6 +1640,7 @@ static void projectiles_draw_flame_seg(const uint32 *first, uint32 old_width, co
         game_frame.packet_cursor += sizeof(POLY_FT4);
         POLY_FT4 *poly = (void *)packet;
         projectiles_build_flame_packet(poly, desc, tail);
+        hd_filter_packet(packet);
         if (!face)
         {
             if (tail)

@@ -1,4 +1,5 @@
 #include "camera.h"
+#include "hd.h"
 #include "archive.h"
 #include "collision.h"
 #include "controls.h"
@@ -151,6 +152,7 @@ uint32 camera_aim(void)
     camera_update_pitch(&target);
     result = game_camera.roll;
     game_camera.rot[2] = (uint16)result;
+    hd_set_aim();
     return result;
 }
 
@@ -230,6 +232,7 @@ void camera_build_view_matrix(void)
     yaw &= 4095;
     roll &= 4095;
     pitch &= 4095;
+    hd_set_view();
     game_camera.rot[2] = (uint16)roll;
     game_camera.rot[1] = (uint16)yaw;
     game_camera.rot[0] = (uint16)pitch;

@@ -173,7 +173,7 @@ void props_update_breakable(OBJECT *node)
     node->prop.body->yaw = mesh->rot.axis[1];
     collision_register_body(node->prop.body);
     collision_register_defense(node->prop.defense);
-    billboards_draw_ground_shadow(node->prop.shadow);
+    billboards_draw_model_shadow(node->prop.shadow);
     if (nearby.distance[nearby.nearest] < 3000)
     {
         height = node->prop.floor;
@@ -312,7 +312,7 @@ void props_update_hinged_prop(OBJECT *node)
     node->prop.body->yaw = mesh->rot.axis[1];
     collision_register_body(node->prop.body);
     collision_register_defense(node->prop.defense);
-    billboards_draw_ground_shadow(node->prop.shadow);
+    billboards_draw_model_shadow(node->prop.shadow);
     if (nearby.distance[nearby.nearest] < 3000)
     {
         result = node->prop.floor;
@@ -1164,7 +1164,7 @@ void props_update_rolling_trap(OBJECT *node)
     node->drop.col->heading = heading;
     node->drop.col->strength = 80;
     collision_register_attack(node->drop.col);
-    billboards_draw_ground_shadow(node->drop.shadow);
+    billboards_draw_model_shadow(node->drop.shadow);
     camera_add_target(root->pos.ux, root->pos.uz, node->drop.floor, root->pos.uy, 0);
     effects_add_radar_marker(root->pos.axis, 1);
     lighting_set_ground_light(node->drop.region);
@@ -1234,7 +1234,7 @@ void props_update_dropping_trap(OBJECT *node)
     node->drop.col->heading = heading;
     node->drop.col->strength = 80;
     collision_register_attack(node->drop.col);
-    billboards_draw_ground_shadow(node->drop.shadow);
+    billboards_draw_model_shadow(node->drop.shadow);
     floor_height = node->drop.floor;
     camera_add_target(root->pos.ux, root->pos.uz, floor_height, ((sint32)(root->pos.uy - floor_height) >> 2) + floor_height, 0);
     effects_add_radar_marker(root->pos.axis, 1);
@@ -1382,7 +1382,7 @@ uint32 props_update_falling_trap(OBJECT *node)
         node->trap.col->strength = 80;
         collision_register_attack(node->trap.col);
     }
-    billboards_draw_ground_shadow(node->trap.shadow);
+    billboards_draw_model_shadow(node->trap.shadow);
     if (nearby.distance[nearby.nearest] < 6000 && mode == 1)
     {
         uint32 floor_height = node->trap.floor;

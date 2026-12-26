@@ -52,6 +52,7 @@ typedef struct MODEL_RESOURCE
     GEOMETRY_VERTEX centers[4];
     uint16 center_count, col_radius;
     uint8 loaded;
+    float (*render_vertices)[3];
 } MODEL_RESOURCE;
 
 typedef struct FRAME_EVENT
@@ -93,6 +94,7 @@ typedef struct MESH
     struct MESH *next, *parent;
     struct SKELETON *skeleton;
     uint32 centers[4][4], depth_bias;
+    float render_rot[3], render_offset[3];
 } MESH;
 
 typedef struct ANIMATION_TRACK

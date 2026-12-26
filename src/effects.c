@@ -1,4 +1,5 @@
 #include "effects.h"
+#include "hd.h"
 #include "animated_surface.h"
 #include "audio.h"
 #include "billboards.h"
@@ -1134,6 +1135,18 @@ uint32 effects_draw_colored_billboard(const uint32 *pos, uint32 tex, uint32 scal
     poly->p[3].uv.u = (uint8)desc->u + (uint8)desc->width - 1;
     poly->p[3].uv.v = (uint8)desc->v + (uint8)desc->height - 1;
     poly->p[2].xy.xy = xy;
+    if (hd_enabled())
+    {
+        GEOMETRY_VERTEX corners[4] = {0};
+        for (uint32 i = 0; i < 4; ++i)
+        {
+            corners[i].axis[0] = (i & 1 ? desc->width : 0) - desc->origin_x;
+            corners[i].axis[1] = (i & 2 ? desc->height : 0) - desc->origin_y;
+        }
+        hd_set_billboard(pos, NULL);
+        hd_scale_billboard((float)(1u << shift), (float)(1u << shift));
+        hd_record_quad(packet, pos, tex, corners);
+    }
     depth = (sint32)geometry_workspace.vector.axis[2] >> 4;
     if (depth - 1 < 2499)
     {

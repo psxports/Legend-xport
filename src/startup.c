@@ -1,4 +1,5 @@
 #include "startup.h"
+#include "hd.h"
 #include "archive.h"
 #include "audio.h"
 #include "campaign.h"
@@ -11,6 +12,7 @@
 #include "scenery.h"
 #include "textures.h"
 
+#include "psx_gpu.h"
 #include "psx_spu.h"
 #include "xport.h"
 #include <stdio.h>
@@ -102,6 +104,8 @@ uint32 startup_init_devices(void)
     SetDispMask(1);
     startup_clear_video_memory();
     PutDispEnv(disp0);
+    hd_latch();
+    hd_show_image(disp0);
     display_present(DISPLAY_FIELD);
     return 0;
 }
@@ -292,6 +296,7 @@ uint32 startup_play_movie(const char *path)
     if (devices_should_skip_movies())
         return 1;
     FUNCTION_MARKER(0x80059C50, "SLES_007.30");
+    gpu_set_raster(1);
     result = xport_fmv_play(path);
     display_resume_clock();
     /* Native STR playback temporarily owns the shared CD source */

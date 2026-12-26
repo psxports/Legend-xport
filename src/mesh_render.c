@@ -1,4 +1,5 @@
 #include "mesh_render.h"
+#include "hd.h"
 #include "camera.h"
 #include "display.h"
 #include "geometry.h"
@@ -14,6 +15,7 @@ void mesh_render_draw_lit(MESH *mesh)
     uint8 *packet = game_frame.packet_cursor;
     uint32 *ordering = game_frame.ordering_table;
     uint32 visible = mesh->visible, first = 1;
+    hd_begin_model(mesh);
     do
     {
         MODEL_RESOURCE *geometry = mesh->model;
@@ -47,6 +49,7 @@ void mesh_render_draw_lit(MESH *mesh)
                                 models_rotate_mesh_columns(&mesh->matrix, &geometry_workspace.matrix);
                                 geometry_load_rot(0);
                             }
+                            hd_set_mesh(mesh, NULL);
                             for (format = 0; format < 8; ++format)
                             {
                                 const FACE_GROUP *grp = &geometry->surface.groups[format];
@@ -71,7 +74,7 @@ void mesh_render_draw_lit(MESH *mesh)
                                     if (format < 6)
                                     {
                                         xport_gte_execute(0x1400006);
-                                        accepted = (sint32)xport_gte_read_data(24) > 0;
+                                        accepted = hd_front_face(mesh, (sint32)xport_gte_read_data(24), face, vertices, 3 + (format & 1));
                                     }
                                     if (accepted)
                                     {
@@ -124,6 +127,8 @@ void mesh_render_draw_lit(MESH *mesh)
                                             setlen(packet, packet_sizes[format] / 4 - 1);
                                             AddPrim(ot, packet);
                                             words[format == 2 ? 5 : (format == 3 ? 7 : 1)] = xport_gte_read_data(22);
+                                            hd_record_face(packet, mesh, face, vertices, 3 + (format & 1), format < 6);
+                                            hd_shade_face(packet, face, geometry->normals, format, 0, 0);
                                             packet += packet_sizes[format];
                                         }
                                     }
@@ -137,6 +142,7 @@ void mesh_render_draw_lit(MESH *mesh)
         mesh = mesh->next;
     } while (mesh);
     game_frame.packet_cursor = packet;
+    hd_end_model(HD_FACE_LIT, NULL);
 }
 
 void mesh_render_draw_flash(MESH *mesh, uint32 r, uint32 g, uint32 b)
@@ -145,6 +151,7 @@ void mesh_render_draw_flash(MESH *mesh, uint32 r, uint32 g, uint32 b)
     uint8 *packet = game_frame.packet_cursor;
     uint32 *ot = game_frame.ordering_table;
     uint32 depth, radius, axis, kind, i, quad;
+    hd_begin_model(mesh);
     do
     {
         MODEL_RESOURCE *model = mesh->model;
@@ -177,6 +184,7 @@ void mesh_render_draw_flash(MESH *mesh, uint32 r, uint32 g, uint32 b)
                             {
                                 xport_gte_write_control(5 + axis, mesh->proj.axis[axis]);
                             }
+                            hd_set_mesh(mesh, NULL);
                             const GEOMETRY_VERTEX *vertices = model->surface.vertices;
                             for (kind = 0; kind < 8; ++kind)
                             {
@@ -198,7 +206,7 @@ void mesh_render_draw_flash(MESH *mesh, uint32 r, uint32 g, uint32 b)
                                         setPolyF3((POLY_F3 *)packet);
                                     setRGB0((POLY_F3 *)packet, r, g, b);
                                     xport_gte_execute(0x1400006);
-                                    if ((sint32)xport_gte_read_data(24) > 0)
+                                    if (hd_front_face(mesh, (sint32)xport_gte_read_data(24), face, vertices, 3 + quad))
                                     {
                                         xport_gte_execute(0x158002D);
                                         depth = (sint32)xport_gte_read_data(7) >> 2;
@@ -216,6 +224,7 @@ void mesh_render_draw_flash(MESH *mesh, uint32 r, uint32 g, uint32 b)
                                             AddPrim((ot + depth), packet);
                                             if (quad)
                                                 words[5] = xport_gte_read_data(14);
+                                            hd_record_face(packet, mesh, face, vertices, 3 + quad, 1);
                                             packet += quad ? 24 : 20u;
                                         }
                                     }
@@ -229,6 +238,7 @@ void mesh_render_draw_flash(MESH *mesh, uint32 r, uint32 g, uint32 b)
         mesh = mesh->next;
     } while (mesh);
     game_frame.packet_cursor = packet;
+    hd_end_model(HD_FACE_LIT, (uint8[]){(uint8)r, (uint8)g, (uint8)b});
 }
 
 uint32 mesh_render_shade_triangle(RGBC *color, const GEOMETRY_VERTEX *first, const GEOMETRY_VERTEX *second, const GEOMETRY_VERTEX *third)
@@ -308,12 +318,13 @@ static void mesh_render_link_vertex_lit_packet(uint8 *packet, uint32 *tag, uint3
     AddPrim(tag, packet);
 }
 
-static void mesh_render_draw_vertex_lit_faces(const MODEL_RESOURCE *model, uint32 depth_bias)
+static void mesh_render_draw_vertex_lit_faces(const MESH *owner, const MODEL_RESOURCE *model, uint32 depth_bias)
 {
     FUNCTION_MARKER(0x8005A7FC, "SLES_007.30");
     const GEOMETRY_VERTEX *vertices = model->surface.vertices, *normals = model->normals;
     uint8 *packet = game_frame.packet_cursor;
     uint32 *ordering = game_frame.ordering_table;
+    hd_set_mesh(owner, NULL);
     for (uint32 category = 0; category < 6; ++category)
     {
         const FACE_GROUP *grp = &model->surface.groups[category];
@@ -369,7 +380,7 @@ static void mesh_render_draw_vertex_lit_faces(const MODEL_RESOURCE *model, uint3
                 words[9] = words[9] & 0xFFFF0000 | (uint16)uv3;
             if (category == 5)
                 n_words[0] = normals[idx[0]].packed[0];
-            if ((sint32)xport_gte_read_data(24) <= 0)
+            if (!hd_front_face(owner, (sint32)xport_gte_read_data(24), face, vertices, 3 + (category & 1)))
                 continue;
             xport_gte_execute(0x158002D);
             if (category == 5)
@@ -517,6 +528,8 @@ static void mesh_render_draw_vertex_lit_faces(const MODEL_RESOURCE *model, uint3
                     words[7] = xport_gte_read_data(22);
                 }
             }
+            hd_record_face(packet, owner, face, vertices, triangle ? 3 : 4, 1);
+            hd_shade_face(packet, face, normals, category, 1, 0);
             packet += category >= 4 ? 52 : triangle ? 28 : 36;
         }
     }
@@ -527,6 +540,7 @@ void mesh_render_draw_vertex_lit(MESH *object)
 {
     FUNCTION_MARKER(0x8001DEB0, "SLES_007.30");
     uint32 once = 1, visible = object->visible, radius;
+    hd_begin_model(object);
     do
     {
         MODEL_RESOURCE *geometry = object->model;
@@ -563,7 +577,7 @@ void mesh_render_draw_vertex_lit(MESH *object)
                                 models_rotate_mesh_columns(&object->matrix, &geometry_workspace.matrix);
                                 geometry_load_rot(0);
                             }
-                            mesh_render_draw_vertex_lit_faces(geometry, object->depth_bias);
+                            mesh_render_draw_vertex_lit_faces(object, geometry, object->depth_bias);
                         }
                     }
                 }
@@ -571,6 +585,7 @@ void mesh_render_draw_vertex_lit(MESH *object)
         }
         object = object->next;
     } while (object);
+    hd_end_model(HD_VERTEX_LIT, NULL);
 }
 
 void mesh_render_draw_scaled_blend(MESH *mesh, uint32 blend, uint32 xscale, uint32 yscale, uint32 zscale, uint32 r, uint32 g, uint32 b)
@@ -612,6 +627,7 @@ void mesh_render_draw_scaled_blend(MESH *mesh, uint32 blend, uint32 xscale, uint
                                 ScaleMatrix(&geometry_workspace.matrix, &geometry_workspace.vector.val);
                                 geometry_load_rot(0);
                             }
+                            hd_set_mesh(mesh, (uint32[]){xscale, yscale, zscale});
                             const MODEL_SURFACE *surface = &model->surface;
                             if (!surface->groups[0].count && !surface->groups[1].count && !surface->groups[2].count && !surface->groups[3].count)
                             {
@@ -623,7 +639,7 @@ void mesh_render_draw_scaled_blend(MESH *mesh, uint32 blend, uint32 xscale, uint
                                     models_project_face_triangle(surface, face);
                                     words[3] = face->tex[0].packed;
                                     xport_gte_execute(0x1400006);
-                                    if ((sint32)xport_gte_read_data(24) > 0)
+                                    if (hd_front_face(mesh, (sint32)xport_gte_read_data(24), face, surface->vertices, 3))
                                     {
                                         xport_gte_execute(0x158002D);
                                         slot = (sint32)xport_gte_read_data(7) >> 2;
@@ -644,8 +660,9 @@ void mesh_render_draw_scaled_blend(MESH *mesh, uint32 blend, uint32 xscale, uint
                                             words[5] = words[5] & 0xFFFF | (page | words[5] >> 16) << 16;
 
                                             setlen(packet, 7);
-                                            packet += 32;
+                                            hd_record_face(packet, mesh, face, surface->vertices, 3, 1);
                                             AddPrim(ordering + slot, packet);
+                                            packet += 32;
                                         }
                                     }
                                 }
@@ -657,7 +674,7 @@ void mesh_render_draw_scaled_blend(MESH *mesh, uint32 blend, uint32 xscale, uint
                                     models_project_face_triangle(surface, face);
                                     words[9] = words[9] & 0xFFFF0000 | face->tex[2].attribute;
                                     xport_gte_execute(0x1400006);
-                                    if ((sint32)xport_gte_read_data(24) > 0)
+                                    if (hd_front_face(mesh, (sint32)xport_gte_read_data(24), face, surface->vertices, 4))
                                     {
                                         xport_gte_execute(0x158002D);
                                         slot = (sint32)xport_gte_read_data(7) >> 2;
@@ -681,8 +698,9 @@ void mesh_render_draw_scaled_blend(MESH *mesh, uint32 blend, uint32 xscale, uint
                                             packet[7] |= 2;
 
                                             setlen(packet, 9);
-                                            packet += 40;
+                                            hd_record_face(packet, mesh, face, surface->vertices, 4, 1);
                                             AddPrim(ordering + slot, packet);
+                                            packet += 40;
                                         }
                                     }
                                 }
@@ -709,13 +727,14 @@ static void mesh_render_link_offset(uint8 *packet, uint32 *slot, uint32 size)
     AddPrim(slot, packet);
 }
 
-static void mesh_render_draw_offset_polygon_groups(const MODEL_RESOURCE *model, uint8 **packet_cursor, uint32 *ordering, sint32 limit, uint32 lit)
+static void mesh_render_draw_offset_polygon_groups(const MESH *owner, const MODEL_RESOURCE *model, uint8 **packet_cursor, uint32 *ordering, sint32 limit, uint32 lit)
 {
     static const uint32 packet_sizes[6] = {20, 24, 28, 36, 32, 40};
     const GEOMETRY_VERTEX *vertices = model->surface.vertices;
     uint8 *packet = *packet_cursor;
     uint32 kind, i, stride, color_count;
     sint32 depth;
+    hd_set_mesh(owner, NULL);
     for (kind = 0; kind < 6; ++kind)
     {
         const FACE_GROUP *grp = &model->surface.groups[kind];
@@ -736,7 +755,7 @@ static void mesh_render_draw_offset_polygon_groups(const MODEL_RESOURCE *model, 
             if (kind == 5)
                 words[9] = words[9] & 0xFFFF0000 | face->tex[2].attribute;
             xport_gte_execute(0x1400006);
-            if ((sint32)xport_gte_read_data(24) > 0)
+            if (hd_front_face(owner, (sint32)xport_gte_read_data(24), face, vertices, 3 + (kind & 1)))
             {
                 xport_gte_execute(0x158002D);
                 depth = (sint32)xport_gte_read_data(7) >> 2;
@@ -806,6 +825,9 @@ static void mesh_render_draw_offset_polygon_groups(const MODEL_RESOURCE *model, 
                     mesh_render_link_offset(packet, ordering + (uint32)depth, packet_sizes[kind]);
                     if (lit)
                         words[kind == 2 ? 5 : kind == 3 ? 7 : 1] = xport_gte_read_data(22);
+                    hd_record_face(packet, owner, face, vertices, 3 + (kind & 1), 1);
+                    if (lit)
+                        hd_shade_face(packet, face, model->normals, kind, 0, 0);
                     packet += packet_sizes[kind];
                 }
             }
@@ -820,6 +842,7 @@ static void mesh_render_draw_offset_meshes(MESH *mesh, uint32 offset, uint32 lit
     uint32 *ordering = game_frame.ordering_table + offset;
     uint8 *packet = game_frame.packet_cursor;
     uint32 first_light = 1, radius, result, clip;
+    hd_begin_model(mesh);
     do
     {
         MODEL_RESOURCE *model = mesh->model;
@@ -858,7 +881,7 @@ static void mesh_render_draw_offset_meshes(MESH *mesh, uint32 offset, uint32 lit
                                 models_rotate_mesh_columns(&mesh->matrix, &geometry_workspace.matrix);
                                 geometry_load_rot(0);
                             }
-                            mesh_render_draw_offset_polygon_groups(model, &packet, ordering, 2500 - offset, lit);
+                            mesh_render_draw_offset_polygon_groups(mesh, model, &packet, ordering, 2500 - offset, lit);
                         }
                     }
                 }
@@ -867,6 +890,7 @@ static void mesh_render_draw_offset_meshes(MESH *mesh, uint32 offset, uint32 lit
         mesh = mesh->next;
     } while (mesh);
     game_frame.packet_cursor = packet;
+    hd_end_model(lit ? HD_OFFSET_LIT : HD_UNLIT, NULL);
 }
 
 void mesh_render_draw_lit_offset(MESH *mesh, uint32 offset)

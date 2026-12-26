@@ -1,4 +1,5 @@
 #include "models.h"
+#include "hd.h"
 #include "archive.h"
 #include "audio.h"
 #include "camera.h"
@@ -21,6 +22,7 @@ typedef struct MORPH_TARGET
 {
     uint16 count;
     GEOMETRY_VERTEX *offsets, *base;
+    float (*render)[6];
 } MORPH_TARGET;
 
 static MODEL_RESOURCE models[512];
@@ -37,6 +39,8 @@ void models_release(uint32 slot)
 {
     FUNCTION_MARKER(0x80018CFC, "SLES_007.30");
     MODEL_RESOURCE *model = models_get_res((uint16)slot);
+    free(model->render_vertices);
+    model->render_vertices = NULL;
     free(model->surface.vertices);
     model->surface.vertices = NULL;
     free(model->normals);
@@ -68,6 +72,7 @@ uint32 models_release_morphs(void)
     {
         free(morphs[i].offsets);
         free(morphs[i].base);
+        free(morphs[i].render);
     }
     memset(morphs, 0, sizeof(morphs));
     return 2;
@@ -181,6 +186,9 @@ void models_load(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uint32
     geometry_workspace.vertex.axis[2] = 2048;
     RotMatrix(&geometry_workspace.vertex.val, &geometry_workspace.matrix);
     SetRotMatrix(&geometry_workspace.matrix);
+    model->render_vertices = calloc(vertex_count, sizeof(*model->render_vertices));
+    if (vertex_count && !model->render_vertices)
+        abort();
     archive_read_res(surface->vertices, 8 * vertex_count);
     for (uint32 i = 0; i < vertex_count; ++i)
     {
@@ -190,6 +198,7 @@ void models_load(uint32 image, uint32 slot, uint32 xscale, uint32 yscale, uint32
         for (uint32 j = 0; j < 3; ++j)
         {
             products[j] = scales[j] * geometry_workspace.vector.axis[j];
+            model->render_vertices[i][j] = (j == 0 ? -1.0f : 1.0f) * products[j] / 128.0f;
         }
         for (uint32 j = 0; j < 3; ++j)
         {
@@ -258,6 +267,10 @@ uint32 models_load_morph(uint32 image, uint32 slot, uint32 src, uint32 xscale, u
     archive_read_res(&morph->count, 2);
     if (morph->count > 8191)
         abort();
+    free(morph->render);
+    morph->render = calloc(morph->count, sizeof(*morph->render));
+    if (morph->count && !morph->render)
+        abort();
     free(morph->offsets);
     free(morph->base);
     morph->offsets = calloc(morph->count, sizeof(GEOMETRY_VERTEX));
@@ -289,6 +302,8 @@ uint32 models_load_morph(uint32 image, uint32 slot, uint32 src, uint32 xscale, u
         v[2] *= zscale;
         for (uint32 j = 0; j < 3; ++j)
         {
+            morph->render[i][j] = models_get_res((uint16)src)->render_vertices[entry[0]][j];
+            morph->render[i][3 + j] = (j == 0 ? -1.0f : 1.0f) * (sint32)v[j] / 128.0f;
             v[j] = (sint32)v[j] / 128;
         }
         entry[1] = (uint16)(0 - v[0]);
@@ -315,6 +330,7 @@ uint32 models_apply_morph(uint32 slot, uint32 dst, uint32 scale)
         {
             result = morph->base[i].axis[j] + ((sint32)(((sint16)entry[j + 1]) * scale) >> 7);
             surface->vertices[entry[0]].axis[j] = (uint16)result;
+            models_get_res((uint16)dst)->render_vertices[entry[0]][j] = morph->render[i][j] + morph->render[i][3 + j] * (sint32)scale / 128.0f;
         }
     }
     return result;
@@ -425,6 +441,7 @@ void models_bind_mesh_model(uint16 slot, MESH *mesh)
 static void models_init_mesh(MESH *mesh)
 {
     FUNCTION_MARKER(0x8001A348, "SLES_007.30");
+    hd_forget_owner(mesh);
     memset(mesh, 0, sizeof(*mesh));
     mesh->flags = 1;
     mesh->visible = 1;
@@ -651,12 +668,14 @@ uint32 models_is_mesh_outside_view(const MESH *mesh, uint32 radius_val)
     xport_gte_write_data(1, radius);
     xport_gte_execute(0x180001);
     proj = xport_gte_read_data(14);
-    if ((sint16)proj >= 384 || (sint16)(proj >> 16) >= 252)
+    if (hd_enabled())
+        return !hd_mesh_visible(mesh, radius);
+    if ((sint16)proj >= 384 + hd_margin() || (sint16)(proj >> 16) >= 252)
         return 1;
     xport_gte_write_data(0, radius | (uint32)radius << 16);
     xport_gte_execute(0x180001);
     proj = xport_gte_read_data(14);
-    return (sint16)proj < 0 || (sint16)(proj >> 16) < 0;
+    return (sint16)proj < -hd_margin() || (sint16)(proj >> 16) < 0;
 }
 
 void models_project_face_triangle(const MODEL_SURFACE *surface, const MODEL_FACE *face)
@@ -1080,6 +1099,11 @@ static void models_interpolate_rot(const uint16 *before, const uint16 *after, ui
     {
         geometry_workspace.vector.axis[i] = quotient[i];
     }
+    for (i = 0; i < 3; ++i)
+    {
+        float step = (float)fraction * delta[i] / denominator;
+        output->render_rot[i] = (i == 1 ? 1.0f : -1.0f) * (step - quotient[i]);
+    }
     output->rot.axis[0] = -(before[0] + ((uint16)geometry_workspace.vector.axis[0])) & 0xFFF;
     output->rot.axis[1] = before[1] + ((uint16)geometry_workspace.vector.axis[1]) - 4096 & 0xFFF;
     output->rot.axis[2] = -(before[2] + ((uint16)geometry_workspace.vector.axis[2])) & 0xFFF;
@@ -1180,6 +1204,12 @@ void models_pose_skeleton(ANIMATION_STATE *state, SKELETON *skeleton)
     if (!divisor)
         divisor = 1;
     models_interpolate_translation(before + 1, after + 1, divisor, fraction, skeleton->root[1].offset.axis, state);
+    for (uint32 i = 0; i < 3; ++i)
+    {
+        sint32 delta = (sint16)after[1 + i] - (sint16)before[1 + i];
+        float step = (float)fraction * delta / divisor;
+        skeleton->root[1].render_offset[i] = i == 1 ? (sint32)step - step : state->extract_motion ? 0 : step - (sint32)step;
+    }
     for (uint32 i = 1; i < skeleton->count; ++i)
     {
         uint32 offset = 1 + 3 * i;

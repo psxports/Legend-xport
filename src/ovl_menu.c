@@ -1,4 +1,5 @@
 #include "ovl_menu.h"
+#include "hd.h"
 #include "audio.h"
 #include "billboards.h"
 #include "camera.h"
@@ -91,6 +92,7 @@ static void menu_reset(void)
     display_set_frame_clear_color(1, 0, 0, 0);
     game_frame.number = 0;
     game_frame.buffer = 0;
+    display_reset_clock();
     game_frame.shake_offset = game_frame.shake_speed = game_frame.flash_step = 0;
     game_frame.flash[0] = game_frame.flash[1] = game_frame.flash[2] = 0;
     audio_set_fade(0, 0, 255, 0);
@@ -488,6 +490,7 @@ static uint32 menu_select_characters(uint32 mode)
     game_frame.fade_step = -16;
     game_frame.number = 0;
     game_frame.buffer = 0;
+    display_reset_clock();
     game_frame.fade_blend = 2;
     game_frame.shake_offset = 0;
     game_frame.shake_speed = 0;
@@ -1165,6 +1168,7 @@ static uint32 menu_play_confirm_sound(void)
 static uint32 menu_present(void)
 {
     uint32 held, keys;
+    hd_set_menu();
     menu_update_shake();
     menu_state.vertical_offset = game_frame.shake_offset;
     display_draw_scr_flash();

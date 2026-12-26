@@ -1,4 +1,5 @@
 #include "player.h"
+#include "hd.h"
 #include "audio.h"
 #include "billboards.h"
 #include "camera.h"
@@ -2889,7 +2890,8 @@ uint32 player_update(void)
                     else
                         mesh_render_draw_vertex_lit(root);
                 }
-                billboards_draw_ground_shadow(actor->shadow);
+                if (!hd_enabled())
+                    billboards_draw_ground_shadow(actor->shadow);
                 if (actor->weapon == 8 && !(game_frame.number & 3))
                 {
                     uint32 color, size, variant;

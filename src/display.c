@@ -1,4 +1,5 @@
 #include "display.h"
+#include "hd.h"
 #include "camera.h"
 #include "xport.h"
 #include "geometry.h"
@@ -13,7 +14,7 @@
 GAME_FRAME game_frame;
 
 static uint64 frame_field;
-static uint32 frame_remainder;
+static uint32 frame_remainder, catchup_steps;
 static void display_init_clock(void);
 
 static uint32 packets[2][FRAME_PACKET_BYTES / 4];
@@ -43,6 +44,9 @@ void display_begin_frame(void)
     game_frame.ordering_table = tables[buffer];
     game_frame.packet_cursor = (uint8 *)packets[buffer];
     game_frame.packet_end = game_frame.packet_cursor + FRAME_PACKET_BYTES;
+    if (hd_latch())
+        display_reset_clock();
+    hd_begin();
 }
 
 uint32 display_draw_fade(void)
@@ -116,6 +120,8 @@ void display_resume_clock(void)
 void display_reset_clock(void)
 {
     FUNCTION_MARKER(0x80048180, "SLES_007.30");
+    hd_reset_history();
+    catchup_steps = 0;
     frame_field = xport_frame();
     frame_remainder = 0;
 }
@@ -220,28 +226,44 @@ static void display_report_invalid_dma_chain(const char *name)
 
 void display_present(uint32 lines)
 {
-    uint64 now = xport_frame();
-    // discard stale debt after a clock reset or a long stall
+    uint64 now;
+    float fraction = xport_frame_fract(&now);
     if (now < frame_field || now - frame_field > 8)
+    {
         display_reset_clock();
+        fraction = xport_frame_fract(&now);
+    }
+    uint64 start = frame_field;
+    uint32 remainder = frame_remainder;
     frame_remainder += lines;
     frame_field += frame_remainder / DISPLAY_FIELD;
     frame_remainder %= DISPLAY_FIELD;
-    uint64 due = frame_field + (frame_remainder != 0);
+    float due = (float)frame_remainder / DISPLAY_FIELD;
 
-    // repeat the completed image until the next logic step is due
-    do
+    // preserve every draw and transfer, coalesce only overdue swaps
+    psx_native_poll_events();
+    if ((now > frame_field || (now == frame_field && fraction >= due)) && lines <= 4 * DISPLAY_FIELD && catchup_steps < 2)
     {
-        psx_native_poll_events();
-        gpu_present();
+        ++catchup_steps;
+        return;
+    }
+    catchup_steps = 0;
+    for (;;)
+    {
+        float elapsed = ((float)(now - start) + fraction) * DISPLAY_FIELD - remainder;
+        float phase = elapsed / lines;
+        hd_present(phase > 1 ? 1 : phase < 0 ? 0 : phase);
         uint64 previous = now;
-        now = xport_frame();
-        if (now < previous)
+        fraction = xport_frame_fract(&now);
+        if (now < previous || now - previous > 8)
         {
             display_reset_clock();
             break;
         }
-    } while (now < due);
+        if (now > frame_field || (now == frame_field && fraction >= due))
+            break;
+        psx_native_poll_events();
+    }
 }
 
 void display_present_ordering_table(uint32 *ordering_table, uint32 lines)
@@ -251,6 +273,7 @@ void display_present_ordering_table(uint32 *ordering_table, uint32 lines)
     uint32 packet_link = gpu_packet_link((uintptr)base);
     uint32 address = gpu_packet_link((uintptr)ordering_table);
     uint32 nodes = 0;
+    hd_begin_submission();
     while (address != 0xFFFFFF)
     {
         uint32 tag, count, idx = 0, packet[256];
@@ -265,6 +288,7 @@ void display_present_ordering_table(uint32 *ordering_table, uint32 lines)
         uint32 offset = address - packet_link;
         if (offset >= FRAME_PACKET_BYTES)
             display_report_invalid_dma_chain("packet link outside current frame");
+        hd_select_face(offset);
         src = (const uint32 *)(base + offset);
         tag = *src++;
         count = tag >> 24;
@@ -285,10 +309,12 @@ void display_present_ordering_table(uint32 *ordering_table, uint32 lines)
             uint32 remaining = count - idx;
             packet[0] = remaining << 24;
             memcpy(packet + 1, src + idx, remaining * 4);
+            hd_prepare_polygon(packet);
             gpu_packet(packet);
         }
         address = tag & 0xFFFFFF;
     }
+    hd_end();
     display_present(lines);
 }
 
@@ -740,6 +766,19 @@ static void display_draw_trail(TRAIL *trail)
                         poly->p[3].xy.xy = xy[1][parity];
                         poly->p[0].attr = desc->clut;
                         poly->p[1].attr = desc->page | game_frame.blend_pages[1];
+                    }
+                    if (hd_enabled())
+                    {
+                        float points[4][3];
+                        for (uint32 j = 0; j < 4; ++j)
+                        {
+                            const TRAIL_SAMPLE *end = &trail->samples[(idx - 1 + (j & 1)) & 31];
+                            for (i = 0; i < 3; ++i)
+                            {
+                                points[j][i] = (sint32)(end->center[i] - sample->center[i]) + end->endpoints[j >> 1][i] * (end->width / 128.0f);
+                            }
+                        }
+                        hd_record_trail(packet, sample, sample->center, points);
                     }
                     display_link_trail_packet(packet, game_frame.ordering_table + bucket);
                     if (kind < 3)

@@ -868,7 +868,7 @@ static uint32 objects_update_pickup(OBJECT *node)
         effects_add_radar_marker(mesh->pos.axis, 2);
     if (node->pickup.timer >= 51 || node->pickup.timer & 1)
     {
-        billboards_draw_ground_shadow(node->pickup.shadow);
+        billboards_draw_model_shadow(node->pickup.shadow);
         if (node->pickup.timer & 31)
         {
             lighting_set_ground_light(node->pickup.region);

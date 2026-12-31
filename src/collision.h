@@ -85,4 +85,6 @@ uint32 collision_apply_actor_gravity(FALL_STATE *motion, uint32 *point, uint32 f
 uint32 collision_apply_gravity(FALL_STATE *state, uint32 *pos, uint32 floor_height, uint32 effects);
 uint32 collision_apply_slow_gravity(FALL_STATE *motion, uint32 *point, uint32 floor, uint32 effects);
 
+uint64 collision_identity(void);
+void collision_restore_identity(uint64 value);
 #endif

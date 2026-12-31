@@ -74,7 +74,8 @@ typedef struct STAGE_COMMAND
     uint32 args[9];
 } STAGE_COMMAND;
 
-static const STAGE_COMMAND *cursor;
+static const STAGE_COMMAND *cursor, *base;
+static uint32 script_size;
 
 static const STAGE_COMMAND stage_0_script[] = {
     {CMD_SET_CULL_THRESHOLD,  NULL,                           {384}                                            },
@@ -2558,10 +2559,19 @@ static const STAGE_COMMAND shop_script[] = {
 
 void stage_script_begin(uint32 scene)
 {
-    static const STAGE_COMMAND *const scripts[] = {
-        stage_0_script, stage_1_script, stage_2_script, stage_3_script, stage_4_script, stage_5_script, stage_6_script, stage_7_script, stage_8_script, stage_9_script, stage_10_script, stage_11_script, stage_12_script, stage_13_script, stage_14_script, stage_15_script, stage_16_script, stage_17_script, stage_18_script, stage_19_script, stage_20_script, stage_21_script, stage_22_script, stage_23_script, shop_script,
+#define SCRIPT_ENTRY(name) {name, sizeof(name) / sizeof(STAGE_COMMAND)}
+
+    static const struct
+    {
+        const STAGE_COMMAND *data;
+        uint32 count;
+    } scripts[] = {
+        SCRIPT_ENTRY(stage_0_script), SCRIPT_ENTRY(stage_1_script), SCRIPT_ENTRY(stage_2_script), SCRIPT_ENTRY(stage_3_script), SCRIPT_ENTRY(stage_4_script), SCRIPT_ENTRY(stage_5_script), SCRIPT_ENTRY(stage_6_script), SCRIPT_ENTRY(stage_7_script), SCRIPT_ENTRY(stage_8_script), SCRIPT_ENTRY(stage_9_script), SCRIPT_ENTRY(stage_10_script), SCRIPT_ENTRY(stage_11_script), SCRIPT_ENTRY(stage_12_script), SCRIPT_ENTRY(stage_13_script), SCRIPT_ENTRY(stage_14_script), SCRIPT_ENTRY(stage_15_script), SCRIPT_ENTRY(stage_16_script), SCRIPT_ENTRY(stage_17_script), SCRIPT_ENTRY(stage_18_script), SCRIPT_ENTRY(stage_19_script), SCRIPT_ENTRY(stage_20_script), SCRIPT_ENTRY(stage_21_script), SCRIPT_ENTRY(stage_22_script), SCRIPT_ENTRY(stage_23_script), SCRIPT_ENTRY(shop_script),
     };
-    cursor = scripts[scene];
+
+#undef SCRIPT_ENTRY
+    base = cursor = scripts[scene].data;
+    script_size = scripts[scene].count;
 }
 
 void stage_script_run(void)
@@ -2838,4 +2848,17 @@ void stage_script_run(void)
     }
 pause:
     cursor = script;
+}
+
+uint32 stage_script_position(void)
+{
+    return (uint32)(cursor - base);
+}
+
+sint32 stage_script_seek(uint32 index)
+{
+    if (index >= script_size)
+        return 0;
+    cursor = base + index;
+    return 1;
 }

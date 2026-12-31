@@ -4,6 +4,8 @@
 #include "camera.h"
 #include "collision.h"
 #include "controls.h"
+#include "online.h"
+#include "online_game.h"
 #include "devices.h"
 #include "display.h"
 #include "effects.h"
@@ -36,7 +38,6 @@ static uint32 campaign_show_stage_intro(void);
 static uint32 campaign_load_axel_res(void);
 static uint32 campaign_load_tara_res(void);
 static uint32 campaign_load_karo_res(void);
-static uint32 campaign_release_players(void);
 
 GAME_PROGRESS game_progress;
 static uint32 active_overlay;
@@ -182,11 +183,19 @@ uint32 campaign_run(void)
     game_progress.override_strength = 0;
     players[0].weapon = 2;
     players[1].weapon = 2;
-    controls_poll_pads();
-    if (pads[1].buttons == 134)
-        hud_select_stage();
+#if USE_NET
+    if (!online_playing())
+#endif
+    {
+        controls_poll_pads();
+        if (pads[1].buttons == 134)
+            hud_select_stage();
+    }
     scenery_fade_in_background(5);
     player_reset_campaign();
+#if USE_NET
+    online_begin_campaign();
+#endif
     textures_reset_tex_counts();
     audio_load_common_sounds();
     campaign_load_common_models();
@@ -195,7 +204,12 @@ uint32 campaign_run(void)
     game_progress.exit_reason = 0;
     while ((players[0].active || players[1].active) && game_progress.stage != 255 && !game_progress.exit_reason)
     {
-        campaign_show_stage_intro();
+#if USE_NET
+        if (online_game_loading())
+            campaign_show_stage_splash(game_progress.stage);
+        else
+#endif
+            campaign_show_stage_intro();
         campaign_select_stage_overlay();
         stage = game_progress.stage;
         if (stage == 7 || stage - 22 < 2)
@@ -220,13 +234,25 @@ uint32 campaign_run(void)
                 shop_visit();
         }
         if (!game_progress.exit_reason)
+        {
             campaign_advance_stage();
+#if USE_NET
+            online_game_stage();
+#endif
+        }
     }
     campaign_clear_retained_texs();
     models_release_all();
     models_release_animations();
     audio_free_samples();
     models_release_morphs();
+#if USE_NET
+    if (online_playing())
+    {
+        online_end_campaign();
+        return game_progress.stage;
+    }
+#endif
     if (game_progress.exit_reason == 2)
         campaign_play_game_over();
     if (game_progress.stage == 255)
@@ -246,6 +272,9 @@ uint32 campaign_initialize_stage(uint32 first_region)
     display_initialize_trails();
     objects_init();
     audio_reset_sound_queue();
+#if USE_NET
+    online_game_restore_slot();
+#endif
     player_init(&players[0], (uint16)first_region, 37);
     player_init(&players[1], (uint16)first_region + 1, 37);
     game_frame.radar_height = 64;
@@ -338,6 +367,9 @@ uint32 campaign_run_action_stage(void)
     audio_set_fade(0, 1, 0, 2);
     fade = (sint16)game_frame.fade_level;
     stage_events.slow_disp = 0;
+#if USE_NET
+    online_game_action(1);
+#endif
     while (fade != 255 || game_frame.fade_step)
     {
         controls_poll_pads();
@@ -375,6 +407,9 @@ uint32 campaign_run_action_stage(void)
             campaign_tick_stage_four();
         camera_build_view_matrix();
         hud_draw_stage();
+#if USE_NET
+        online_game_hud();
+#endif
         display_draw_scr_flash();
         display_draw_fade();
         if (!stage_events.special_active)
@@ -416,6 +451,9 @@ uint32 campaign_run_action_stage(void)
         }
         fade = (sint16)game_frame.fade_level;
     }
+#if USE_NET
+    online_game_action(0);
+#endif
     display_set_frame_clear_color(0, 0, 0, 0);
     campaign_release_stage();
     display_clear_framebuffers();
@@ -942,7 +980,7 @@ static uint32 campaign_load_karo_res(void)
     return models_build_col_spheres(112, 100, 100, 100);
 }
 
-static uint32 campaign_release_players(void)
+uint32 campaign_release_players(void)
 {
     FUNCTION_MARKER(0x80051484, "SLES_007.30");
     for (uint32 idx = 0; idx < 2; ++idx)

@@ -4,6 +4,7 @@
 #include "audio.h"
 #include "campaign.h"
 #include "controls.h"
+#include "online.h"
 #include "devices.h"
 #include "display.h"
 #include "geometry.h"
@@ -54,7 +55,10 @@ static void startup_run(void)
 #endif
     for (;;)
     {
-        startup_play_intro();
+#if USE_NET
+        if (!online_active())
+#endif
+            startup_play_intro();
         if ((menu_open() & 0xFFFF) != 0)
             campaign_run();
     }
@@ -175,7 +179,7 @@ uint32 startup_init(void)
     controls_reset_high_scores();
     archive_load_res_directory();
     archive_init_res_buffer();
-#if !defined(AP_WEB)
+#if 0
     scenery_show_startup_image();
     scenery_fade_in_background(4u);
     display_present(50 * DISPLAY_FIELD);
@@ -308,4 +312,9 @@ uint32 startup_play_movie(const char *path)
     audio_fade.master = 0;
     audio_fade.master_step = (uint16)0;
     return result < 0 ? 3 : 1;
+}
+
+uint8 startup_random_position(void)
+{
+    return (uint8)random_cursor;
 }

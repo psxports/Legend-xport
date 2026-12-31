@@ -843,3 +843,13 @@ uint32 collision_apply_slow_gravity(FALL_STATE *motion, uint32 *point, uint32 fl
     }
     return result;
 }
+
+uint64 collision_identity(void)
+{
+    return next_identity;
+}
+
+void collision_restore_identity(uint64 value)
+{
+    next_identity = value;
+}

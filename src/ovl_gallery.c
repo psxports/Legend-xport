@@ -1,4 +1,5 @@
 #include "ovl_gallery.h"
+#include "online_game.h"
 #include "hd.h"
 #include "audio.h"
 #include "billboards.h"
@@ -273,7 +274,11 @@ static void gallery_update_player(uint32 player)
     if (pulse >= 16)
         pulse = 31 - pulse;
     pulse = 4 * (pulse + 16);
-    display_draw_shaded_spr(((sint16)rec->x), ((sint16)rec->y), 160, idx + 280, pulse, pulse, pulse);
+#if USE_NET
+    uint32 local = online_game_slot();
+    if (local >= 2 || local == idx || !players[local].active)
+#endif
+        display_draw_shaded_spr(((sint16)rec->x), ((sint16)rec->y), 160, idx + 280, pulse, pulse, pulse);
     mesh = rec->root;
     mesh->rot.packed[1] = rec->rot.packed[1];
     mesh->rot.packed[0] = rec->rot.packed[0];
@@ -399,6 +404,9 @@ uint32 gallery_run(void)
         camera_update_gallery_aim();
         camera_build_view_matrix();
         gallery_draw_overlay();
+#if USE_NET
+        online_game_hud();
+#endif
         display_draw_scr_flash();
         display_draw_fade();
         weather_draw_rain();
@@ -547,10 +555,25 @@ static uint32 gallery_pick_targets(void)
 {
     GALLERY_GUN *rec;
     uint32 player, first, i;
+#if USE_NET
+    uint32 local = online_game_slot();
+    GAME_CAMERA saved;
+    if (local < 2)
+        saved = game_camera;
+#endif
     for (player = 0; player < 2; ++player)
     {
         if (!players[player].active)
             continue;
+#if USE_NET
+        // both peers unproject each shot through the shooter's own view
+        if (local < 2)
+        {
+            camera_set_gallery_aim(player);
+            camera_build_view_matrix();
+            camera_build_inverse_view();
+        }
+#endif
         first = gallery.first_z;
         rec = &gallery.guns[player];
         gallery_unproject(((sint16)rec->x), ((sint16)rec->y), ((sint32)(10000 * (gallery.last_z - first) * ((sint16)rec->x))) / 384 / 10000 + first, rec->target.axis);
@@ -562,6 +585,13 @@ static uint32 gallery_pick_targets(void)
             gallery_pick_mesh(rec, col);
         }
     }
+#if USE_NET
+    if (local < 2)
+    {
+        game_camera = saved;
+        camera_build_view_matrix();
+    }
+#endif
     return 0;
 }
 
@@ -667,7 +697,7 @@ static uint32 gallery_draw_overlay(void)
         }
         if (players[1].active)
         {
-            hd_anchor(HD_RIGHT);
+            hd_anchor(HD_PLAYER_RIGHT);
             gallery_draw_hud(&players[1], 228);
             hd_anchor(HD_CENTER);
         }

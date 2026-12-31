@@ -1,4 +1,5 @@
 #include "player.h"
+#include "online.h"
 #include "hd.h"
 #include "audio.h"
 #include "billboards.h"
@@ -2171,7 +2172,10 @@ read_controls:
             }
             if (models_apply_anim_motion(actor->pos.axis, &actor->anim, actor->rot.axis[1]))
                 actor->moving = 1;
-            player_limit_separation(actor, slot);
+#if USE_NET
+            if (!online_playing())
+#endif
+                player_limit_separation(actor, slot);
             ground_get_height(actor->pos.ux, actor->pos.uz, &actor->tile);
             tile = actor->tile;
             if (tile != 0xFFFF)

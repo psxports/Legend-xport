@@ -308,4 +308,7 @@ uint32 objects_is_outside_region_range(uint32 region, uint32 threshold, uint32 f
 const PICKUP_DEFINITION *objects_get_pickup_definition(uint16 kind);
 uint32 objects_spawn_pickup(const uint32 *pos, const uint32 *target, uint32 model, uint32 count);
 
+OBJECT *objects_first(void);
+OBJECT *objects_staging(void);
+void objects_install(uint32 count);
 #endif

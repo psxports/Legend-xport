@@ -1,4 +1,5 @@
 #include "hd.h"
+#include "online_game.h"
 #include "camera.h"
 #include "lighting.h"
 #include "display.h"
@@ -504,7 +505,12 @@ static void hd_build_bone(const MESH *mesh, MATRIXF *out)
     else
         RotMatrixf(&angles, out);
     if (!mesh->parent)
+    {
         hd_relative(out, mesh->pos.axis);
+#if USE_NET
+        online_game_predict(mesh, out->t);
+#endif
+    }
     else
     {
         MATRIXF parent;
@@ -845,6 +851,12 @@ static void hd_emit(const GpuDrawPrimitive *draw, uint32 blend, uint32 stp)
         const GpuDrawVertex *v = &draw->vertex[draw->count == 2 ? j & 1 : j];
         sint32 x = v->x - hd.area.x, y = v->y - hd.area.y;
         uint32 layout = hd.packet_anchor;
+        if (layout == HD_PLAYER_RIGHT)
+        {
+            // paired origins sum to 248, portrait starts at -2 and gauge ends at +110
+            x += hd.area.w - (248 - 2 + 110);
+            layout = HD_RIGHT;
+        }
         if (draw->count == 2)
         {
             sint32 dx = draw->vertex[1].x - draw->vertex[0].x;

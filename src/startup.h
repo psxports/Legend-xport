@@ -11,4 +11,5 @@ void startup_seek_random(uint8 pos);
 uint32 startup_next_random(void);
 uint32 startup_play_movie(const char *path);
 
+uint8 startup_random_position(void);
 #endif

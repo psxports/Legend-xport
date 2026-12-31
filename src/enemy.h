@@ -81,4 +81,5 @@ uint32 enemy_spawn(uint32 x, uint32 z, uint32 kind, uint32 strength, uint32 slot
 uint32 enemy_retry_spawn(void);
 void enemy_update(struct OBJECT *node);
 
+sint32 enemy_bind_config(ENEMY *actor);
 #endif

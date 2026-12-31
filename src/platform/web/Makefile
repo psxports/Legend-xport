@@ -1,5 +1,6 @@
 PROJECT_ROOT := ../../..
 SHORT_NAME := L
+USE_NET := 1
 FULL_NAME := Legend
 APP_DEFINES := -DMDEC_CUSTOM=1 -DFIELD_RATE=50 -DWND_TITLE=\"Legend\" -DWND_WIDTH=960 -DWND_HEIGHT=720
 APP_SOURCES := $(PROJECT_ROOT)/src/animated_surface.c \
@@ -22,6 +23,9 @@ APP_SOURCES := $(PROJECT_ROOT)/src/animated_surface.c \
 	$(PROJECT_ROOT)/src/mesh_render.c \
 	$(PROJECT_ROOT)/src/models.c \
 	$(PROJECT_ROOT)/src/objects.c \
+	$(PROJECT_ROOT)/src/online.c \
+	$(PROJECT_ROOT)/src/online_game.c \
+	$(PROJECT_ROOT)/src/online_world.c \
 	$(PROJECT_ROOT)/src/ovl_map_credits.c \
 	$(PROJECT_ROOT)/src/ovl_forest.c \
 	$(PROJECT_ROOT)/src/ovl_city.c \

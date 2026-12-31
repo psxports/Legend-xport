@@ -1469,7 +1469,7 @@ void enemy_update(OBJECT *node)
             actor->fall.landed = 0;
             mesh->rot.axis[1] = actor->holder->rot.axis[1] + 2048 & 4095;
             proximity_update = 0;
-            player_get_hands_midpoint(actor->holder->active - 1);
+            player_get_hands_midpoint((uint32)(actor->holder - players));
             vector[0] = geometry_workspace.vector.axis[0];
             vector[1] = geometry_workspace.vector.axis[1];
             vector[2] = geometry_workspace.vector.axis[2];
@@ -2211,4 +2211,13 @@ frame_tail:
 remove_item:
     enemy_release(node);
     objects_recycle(node);
+}
+
+sint32 enemy_bind_config(ENEMY *actor)
+{
+    if (actor->kind >= 27 || spawn_configs[actor->kind].model != actor->anim.bank)
+        return 0;
+    actor->actions = spawn_configs[actor->kind].actions;
+    actor->behavior = spawn_configs[actor->kind].behavior;
+    return 1;
 }

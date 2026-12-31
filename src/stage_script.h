@@ -52,4 +52,6 @@ extern STAGE_EVENTS stage_events;
 void stage_script_begin(uint32 scene);
 void stage_script_run(void);
 
+uint32 stage_script_position(void);
+sint32 stage_script_seek(uint32 index);
 #endif

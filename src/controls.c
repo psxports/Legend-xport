@@ -1,4 +1,5 @@
 #include "controls.h"
+#include "online.h"
 
 #include "xport.h"
 #include <stdio.h>
@@ -33,6 +34,13 @@ uint32 controls_poll_pads(void)
         }
     }
 
+#if USE_NET
+    if (online_active())
+    {
+        online_exchange();
+        return pads[0].buttons;
+    }
+#endif
     uint32 result = pads[0].buttons;
     controls_handle_save_input();
     return result;

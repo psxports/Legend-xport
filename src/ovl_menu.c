@@ -5,6 +5,8 @@
 #include "camera.h"
 #include "campaign.h"
 #include "controls.h"
+#include "online.h"
+#include "online_game.h"
 #include "display.h"
 #include "enemy.h"
 #include "geometry.h"
@@ -17,6 +19,10 @@
 #include "textures.h"
 
 #include "xport.h"
+#if USE_NET
+    #include <stdio.h>
+    #include <string.h>
+#endif
 
 static uint32 menu_draw_panels(uint32 shade);
 static uint32 menu_draw_panel_rows(void);
@@ -24,6 +30,10 @@ static uint32 menu_draw_mode_title(void);
 static uint32 menu_draw_options_title(void);
 static void menu_draw_option(const char *const *strings, uint32 y, const uint16 *values, uint32 r, uint32 g, uint32 b);
 static void menu_center_label(uint32 y, const char *text, uint32 shade);
+#if USE_NET
+static void menu_online_label(uint32 y, const char *text, ONLINE_STYLE style);
+static void menu_build_multiplayer(void);
+#endif
 static void menu_draw_high_score(uint32 x_argument, uint32 y_argument, uint32 idx);
 static void menu_center_text(const char *text, uint32 y, uint32 r, uint32 g, uint32 b, uint32 flags);
 static void menu_draw_small_text(uint32 x, uint32 y, const uint8 *text);
@@ -41,7 +51,24 @@ static uint32 menu_run(void);
 
 MENU_STATE menu_state;
 
+#if USE_NET
+enum
+{
+    MODE_MULTIPLAYER = 2,
+    SPR_MULTIPLAYER = 206
+};
+
+static const sint16 mode_y[] = {128, 152, 176, 208};
+static const uint16 mode_sprite[] = {2, 3, SPR_MULTIPLAYER, 4};
+#else
 static const sint16 mode_y[] = {128, 152, 184};
+static const uint16 mode_sprite[] = {2, 3, 4};
+#endif
+enum
+{
+    MODE_COUNT = sizeof(mode_sprite) / sizeof(mode_sprite[0])
+};
+
 static const uint16 selection_sounds[] = {5, 6, 7};
 static const sint16 option_y[] = {48, 64, 80, 96, 112, 136, 160, 184, 200};
 static const uint8 option_first_label[] = {0, 3, 5, 7, 9, 10, 11, 12, 13};
@@ -182,9 +209,16 @@ static uint32 menu_choose_mode(void)
     uint32 state = 0, selection = 0, idle = 0, done = 0, timer = 0, i;
     sint32 vel = 0, slide = 0;
     menu_reset();
+#if USE_NET
+    if (online_active())
+    {
+        state = 2;
+        menu_state.panel_offset = 0;
+    }
+#endif
     game_frame.fade_step = 0;
     game_frame.fade_level = 0;
-    menu_state.panel_offset = 256;
+    menu_state.panel_offset = state == 2 ? 0 : 256;
     audio_queue_sound(1, 0, 2, 1500, 32000, 512);
     while (!done)
     {
@@ -242,9 +276,33 @@ static uint32 menu_choose_mode(void)
                         audio_queue_sound(1, 0, 9, 1000, 32000, 512);
                 }
                 menu_draw_panels(64);
+#if USE_NET
+                sint32 enter = selection == MODE_MULTIPLAYER && (pads[0].buttons & PADRdown);
+                static uint16 previous_keys;
+                uint16 menu_keys = pads[0].buttons & ~previous_keys;
+                previous_keys = pads[0].buttons;
+                sint32 was_open = online_active();
+                sint32 network = online_menu(pads[0].buttons, enter && !was_open, menu_online_label);
+                if (network || was_open)
+                {
+                    idle = 0;
+                    if (network > 0)
+                    {
+                        selection = 1;
+                        game_frame.number = 0;
+                        menu_state.consumed = 0;
+                        done = 1;
+                    }
+                    if (was_open != online_active() || network > 0 || (menu_keys & (PADstart | PADRdown | PADRup | PADRleft | PADRright)))
+                        menu_play_confirm_sound();
+                    else if (menu_keys & (PADLup | PADLdown | PADLleft | PADLright))
+                        menu_play_move_sound();
+                    break;
+                }
+#endif
                 menu_draw_mode_title();
                 menu_draw_panel((uint32)-24, 8, 128);
-                for (i = 0; i < 3; ++i)
+                for (i = 0; i < MODE_COUNT; ++i)
                 {
                     /* MIPS supplies equal red, green and blue for each menu item */
                     uint32 shade = 48;
@@ -255,7 +313,7 @@ static uint32 menu_choose_mode(void)
                             shade = 64 - shade;
                         shade = 2 * shade + 128;
                     }
-                    display_draw_shaded_spr(192, mode_y[i], 125, i + 2, shade, shade, shade);
+                    display_draw_shaded_spr(192, mode_y[i], 125, mode_sprite[i], shade, shade, shade);
                 }
                 if (selection == 1 && pads[1].type != 65)
                     selection = 0;
@@ -274,7 +332,7 @@ static uint32 menu_choose_mode(void)
                 if (pads[0].buttons & 0x4000)
                 {
                     idle = 0;
-                    if ((uint16)selection < 2)
+                    if ((uint16)selection < MODE_COUNT - 1)
                     {
                         ++selection;
                         menu_play_move_sound();
@@ -284,7 +342,7 @@ static uint32 menu_choose_mode(void)
                     }
                 }
                 i = idle;
-                if (pads[0].buttons & 0x40)
+                if (selection < MODE_COUNT && (pads[0].buttons & 0x40))
                 {
                     timer = 100;
                     menu_play_confirm_sound();
@@ -318,10 +376,10 @@ static uint32 menu_choose_mode(void)
                 menu_draw_panels(64);
                 menu_draw_mode_title();
                 menu_draw_panel((uint32)-24, 8, 128);
-                for (i = 0; i < 3; ++i)
+                for (i = 0; i < MODE_COUNT; ++i)
                 {
                     if (i != (uint16)selection || (game_frame.number & 15u) >= 8)
-                        display_draw_spr(192, mode_y[i], 125, i + 2);
+                        display_draw_spr(192, mode_y[i], 125, mode_sprite[i]);
                 }
                 break;
             case 4:
@@ -339,7 +397,7 @@ static uint32 menu_choose_mode(void)
     display_clear_framebuffers();
     audio_stop_all_voices();
     audio_pause_music();
-    return (uint16)selection;
+    return selection == MODE_COUNT - 1 ? 2 : (uint16)selection;
 }
 
 static uint32 menu_run_options(void)
@@ -579,6 +637,13 @@ static uint32 menu_select_characters(uint32 mode)
             else
                 latched[player] = 0;
         }
+#if USE_NET
+        if (online_playing() && online_game_left())
+        {
+            cancelled = 1;
+            break;
+        }
+#endif
         if (state == 1)
         {
             if (pads[0].buttons & 0x10 && !cancelled)
@@ -704,7 +769,12 @@ static uint32 menu_select_characters(uint32 mode)
         models_release_skeleton(objects[i]);
     }
     if (cancelled)
+    {
+#if USE_NET
+        online_cancel_selection();
+#endif
         return 0;
+    }
     players[0].active = 1;
     players[0].weapon = 0;
     players[1].active = 0;
@@ -1023,6 +1093,129 @@ static void menu_draw_large_text(uint32 x, uint32 y, const uint8 *text)
     menu_draw_overlay_text(x, y, text, 1);
 }
 
+#if USE_NET
+static uint32 menu_online_pulse(void)
+{
+    uint32 phase = game_frame.number & 63;
+    return 128 + 2 * (phase > 32 ? 64 - phase : phase);
+}
+
+static PSX_RECT menu_word_rect(const SPRITE_DEFINITION *word, uint16 width)
+{
+    return (PSX_RECT){(word->page & 15) * 64 + word->u / 2, (word->page & 16) * 16 + word->v, width / 2, 20};
+}
+
+static void menu_build_multiplayer(void)
+{
+    // bank 9 stores complete words in 8-bit colour, with 134 spare pixels after ONE PLAYER
+    const SPRITE_DEFINITION *one = textures_get_spr_definition(2);
+    const SPRITE_DEFINITION *options = textures_get_spr_definition(4);
+    SPRITE_DEFINITION *multi = textures_get_spr_definition(SPR_MULTIPLAYER);
+    PSX_RECT src = menu_word_rect(one, 122), opt = menu_word_rect(options, 80);
+    uint32 player_data[122 * 20 / 4], option_data[80 * 20 / 4], output[134 * 20 / 4] = {0};
+    StoreImage(&src, player_data);
+    StoreImage(&opt, option_data);
+    DrawSync(0);
+
+    // the two missing letters use the same highlight, face and bevel indices
+    static const char mu[][31] = {
+        "WWrb brr   brr    rWWWr rWWWr",
+        "###bb###r b###r   r~##b r~##b",
+        "###b#Bo##b#Bo##b   r##b  r##b",
+        "b###Bod###Bod##r   r##b  r##d",
+        "b##B  b##B  b##r  r+#o   r##d",
+        "d##o  d##o  r##b r+#b    r##o",
+        "d##d  d##d  W##b r##r   W+##o",
+        "d##d  d##d  b##b  b#~WWW~b##o",
+        "d##o  d##o  ##b    b####bb##o",
+        "dooo  dooo  bbb     oooo oooo",
+    };
+    static const uint8 palette[256] = {
+        ['W'] = 92,
+        ['r'] = 202,
+        ['b'] = 200,
+        ['#'] = 216,
+        ['B'] = 203,
+        ['o'] = 198,
+        ['d'] = 199,
+        ['~'] = 217,
+        ['+'] = 219,
+    };
+    for (uint32 y = 0; y < 20; ++y)
+    {
+        uint8 *row = (uint8 *)output + y * 134;
+        const uint8 *player = (const uint8 *)player_data + y * 122;
+        const uint8 *settings = (const uint8 *)option_data + y * 80;
+        if (y >= 5 && y < 15)
+        {
+            const char *line = mu[y - 5];
+            for (uint32 x = 0; line[x]; ++x)
+            {
+                row[1 + x] = palette[(uint8)line[x]];
+            }
+        }
+        // take L and PLAYER from ONE PLAYER and TI from OPTIONS
+        if (y < 15)
+        {
+            uint32 left = y >= 9 && y <= 10 ? 8 : 9;
+            memcpy(row + 31, player + 62, left);
+            uint32 skip = y >= 8 ? 3 : 0;
+            memcpy(row + 40 + skip, settings + 25 + skip, 20 - skip);
+        }
+        memcpy(row + 59, player + 47, 74);
+    }
+    *multi = *one;
+    multi->u = 122;
+    multi->width = 134;
+    multi->origin_x = 66;
+    PSX_RECT dst = menu_word_rect(multi, 134);
+    LoadImagePSX(&dst, output);
+    DrawSync(0);
+}
+
+static void menu_online_label(uint32 y, const char *text, ONLINE_STYLE style)
+{
+    if (style == ONLINE_HEADING)
+    {
+        static char previous[32];
+        static uint64 entered;
+        if (strcmp(previous, text))
+        {
+            snprintf(previous, sizeof(previous), "%s", text);
+            entered = xport_frame();
+        }
+        uint64 elapsed = xport_frame() - entered;
+        sint32 slide = elapsed < 8 ? (8 - (sint32)elapsed) * (8 - (sint32)elapsed) * 6 : 0;
+        menu_draw_panel(-24 - slide, -24, 128);
+        uint32 length = (uint32)strlen(text);
+        if (length > 13)
+        {
+            menu_draw_text(208 - (sint32)menu_measure_text(text) / 2 - slide, y + 3, text, 160, 140, 112, 0);
+            return;
+        }
+        sint32 x = 208 - 8 * (sint32)length - slide;
+        for (uint32 i = 0; i < length; i += 6)
+        {
+            menu_draw_large_text(x + i * 16, y + menu_state.vertical_offset, (const uint8 *)text + i);
+        }
+        return;
+    }
+    if (style == ONLINE_SELECTED)
+    {
+        uint32 red = menu_online_pulse(), other = 128 - (red >> 2);
+        menu_center_text(text, y, red, other, other, 0);
+    }
+    else if (style == ONLINE_LOCAL || style == ONLINE_PARTNER)
+    {
+        menu_draw_text(44, y, text, style == ONLINE_LOCAL ? 176 : 108, 144, style == ONLINE_LOCAL ? 94 : 178, 0);
+    }
+    else if (style == ONLINE_VALUE)
+        menu_center_text(text, y, 176, 150, 100, 0);
+    else
+        menu_center_label(y, text, style == ONLINE_MESSAGE ? 184 : style == ONLINE_HINT ? 110 : 128);
+}
+#endif
+
 static uint32 menu_draw_panel(uint32 x, uint32 y, uint32 shade)
 {
     uint32 color = ((sint16)shade);
@@ -1155,8 +1348,9 @@ static uint32 menu_draw_slider(uint32 y, uint32 val)
         poly->p[i].rgbc.r = (i & 1) ? 255 : 0;
         poly->p[i].rgbc.g = 255;
         poly->p[i].rgbc.b = 0;
+        poly->p[i].xy.x = (sint16)(129 + ((i & 1) ? width : 0));
+        poly->p[i].xy.y = (sint16)(y + ((i & 2) ? 8 : 2));
     }
-    setXY4(poly, 129, y + 2, width + 129, y + 2, 129, y + 8, width + 129, y + 8);
     return menu_link_overlay_bar(packet, 472);
 }
 
@@ -1203,6 +1397,9 @@ static uint32 menu_run(void)
     menu_load_tara_preview();
     menu_load_karo_preview();
     textures_upload_tex_pages();
+#if USE_NET
+    menu_build_multiplayer();
+#endif
     saved_height = game_frame.disp[0].screen.h;
     game_frame.disp[1].screen.h = 240;
     game_frame.disp[0].screen.h = 240;
@@ -1220,7 +1417,20 @@ static uint32 menu_run(void)
         }
         choice = next;
         if ((uint16)(next - 1) < 2)
+        {
+#if USE_NET
+            if (online_playing())
+            {
+                online_game_select();
+                if (online_game_loading())
+                {
+                    choice = 2;
+                    continue;
+                }
+            }
+#endif
             choice = (uint16)menu_select_characters(next);
+        }
     } while (!choice);
     if (choice == 256)
         menu_show_scores();

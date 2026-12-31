@@ -208,6 +208,8 @@ uint32 effects_update_player_indicator(OBJECT *node)
 {
     FUNCTION_MARKER(0x800346B0, "SLES_007.30");
     uint32 vector[4];
+    if (!players[node->indicator.player].active)
+        return objects_recycle(node);
     const uint32 *src = players[node->indicator.player].pos.axis;
     uint32 phase, remaining;
     vector[0] = src[0];

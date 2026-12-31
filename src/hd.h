@@ -10,7 +10,8 @@ enum
     HD_RIGHT,
     HD_FILL,
     HD_TIMER,
-    HD_HINT
+    HD_SCANOUT_RIGHT,
+    HD_PLAYER_RIGHT
 };
 
 sint32 hd_enabled(void);

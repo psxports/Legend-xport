@@ -38,6 +38,7 @@ uint32 campaign_run_action_stage(void);
 uint32 campaign_update_stage_exit(void);
 void campaign_update_stage_totals(void);
 void campaign_clear_retained_texs(void);
+uint32 campaign_release_players(void);
 uint32 campaign_release_stage(void);
 uint32 campaign_build_common_col_spheres(void);
 uint32 campaign_load_common_models(void);

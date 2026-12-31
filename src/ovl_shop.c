@@ -122,7 +122,7 @@ static void shop_draw_hud(void)
     }
     if (players[1].active)
     {
-        hd_anchor(HD_RIGHT);
+        hd_anchor(HD_PLAYER_RIGHT);
         hud_draw_player(&players[1], 228);
         shop_draw_wallet(&players[1], 228);
         hd_anchor(HD_CENTER);

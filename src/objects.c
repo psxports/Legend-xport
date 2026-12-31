@@ -33,14 +33,15 @@ static void objects_release_fixed_body(OBJECT *node);
 static uint32 objects_update_pickup(OBJECT *node);
 static uint32 objects_mark_pickup_range(const uint32 *pos, const PROXIMITY *distances, uint32 threshold, uint32 flags);
 
-static OBJECT objects[80];
+static OBJECT pools[2][80];
+static OBJECT *objects = pools[0];
 static OBJECT *first_free, *first_active;
 static uint16 active_count;
 
 void objects_init(void)
 {
     FUNCTION_MARKER(0x80032DFC, "SLES_007.30");
-    memset(objects, 0, sizeof(objects));
+    memset(objects, 0, sizeof(pools[0]));
     first_active = NULL;
     first_free = objects;
     for (uint32 i = 0; i < 79; ++i)
@@ -56,8 +57,7 @@ static OBJECT *objects_take_free(void)
     if (!object)
         return NULL;
     first_free = object->next;
-    object->origin = NULL;
-    object->src = NULL;
+    memset(object, 0, sizeof(*object));
     object->prev = NULL;
     object->next = first_active;
     if (first_active)
@@ -979,4 +979,27 @@ static uint32 objects_mark_pickup_range(const uint32 *pos, const PROXIMITY *dist
         player->interaction |= flags;
     }
     return result;
+}
+
+OBJECT *objects_first(void)
+{
+    return first_active;
+}
+
+OBJECT *objects_staging(void)
+{
+    return pools[objects == pools[0]];
+}
+
+void objects_install(uint32 count)
+{
+    objects = objects_staging();
+    active_count = (uint16)count;
+    first_active = count ? objects : NULL;
+    first_free = count < 80 ? objects + count : NULL;
+    for (uint32 i = 0; i < 80; ++i)
+    {
+        objects[i].prev = i && i < count ? objects + i - 1 : NULL;
+        objects[i].next = i + 1 == count || i == 79 ? NULL : objects + i + 1;
+    }
 }

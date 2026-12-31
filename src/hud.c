@@ -356,8 +356,9 @@ void hud_draw_stage(void)
             }
             if (players[1].active)
             {
-                hd_anchor(HD_RIGHT);
+                hd_anchor(HD_PLAYER_RIGHT);
                 hud_draw_player(&players[1], 218);
+                hd_anchor(HD_SCANOUT_RIGHT);
                 hud_draw_player_energy(&players[1], 346);
             }
             hd_anchor(HD_CENTER);
@@ -376,7 +377,7 @@ void hud_draw_stage(void)
                 }
                 if (mode == 1)
                 {
-                    hd_anchor(HD_HINT);
+                    hd_anchor(HD_SCANOUT_RIGHT);
                     hud_draw_route_arrow();
                     hd_anchor(HD_CENTER);
                 }

@@ -1,5 +1,7 @@
 #include "display.h"
 #include "hd.h"
+#include "online.h"
+#include "online_game.h"
 #include "camera.h"
 #include "xport.h"
 #include "geometry.h"
@@ -226,6 +228,9 @@ static void display_report_invalid_dma_chain(const char *name)
 
 void display_present(uint32 lines)
 {
+#if USE_NET
+    online_game_poll();
+#endif
     uint64 now;
     float fraction = xport_frame_fract(&now);
     if (now < frame_field || now - frame_field > 8)
@@ -253,6 +258,10 @@ void display_present(uint32 lines)
         float elapsed = ((float)(now - start) + fraction) * DISPLAY_FIELD - remainder;
         float phase = elapsed / lines;
         hd_present(phase > 1 ? 1 : phase < 0 ? 0 : phase);
+#if USE_NET
+        if (!hd_enabled())
+            online_after_scanout();
+#endif
         uint64 previous = now;
         fraction = xport_frame_fract(&now);
         if (now < previous || now - previous > 8)

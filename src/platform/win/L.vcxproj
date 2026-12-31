@@ -114,6 +114,9 @@
     <ClCompile Include="..\..\campaign.c" />
     <ClCompile Include="..\..\collision.c" />
     <ClCompile Include="..\..\controls.c" />
+    <ClCompile Include="..\..\online.c" />
+    <ClCompile Include="..\..\online_game.c" />
+    <ClCompile Include="..\..\online_world.c" />
     <ClCompile Include="..\..\devices.c" />
     <ClCompile Include="..\..\display.c" />
     <ClCompile Include="..\..\effects.c" />
@@ -163,6 +166,9 @@
     <ClInclude Include="..\..\campaign.h" />
     <ClInclude Include="..\..\collision.h" />
     <ClInclude Include="..\..\controls.h" />
+    <ClInclude Include="..\..\online.h" />
+    <ClInclude Include="..\..\online_game.h" />
+    <ClInclude Include="..\..\online_world.h" />
     <ClInclude Include="..\..\devices.h" />
     <ClInclude Include="..\..\display.h" />
     <ClInclude Include="..\..\effects.h" />
@@ -198,6 +204,10 @@
     <ClInclude Include="..\..\..\..\xport\src\psx_gpu.h" />
     <ClInclude Include="..\..\..\..\xport\src\psx_spu.h" />
   </ItemGroup>
+  <PropertyGroup>
+    <USE_NET Condition="'$(USE_NET)'==''">1</USE_NET>
+    <UseXcrt Condition="'$(USE_NET)'=='1'">false</UseXcrt>
+  </PropertyGroup>
   <PropertyGroup Label="XportTemplateSync">
     <UseXcrt Condition="'$(UseXcrt)'==''">true</UseXcrt>
     <XcrtEnabled>false</XcrtEnabled>
@@ -303,6 +313,7 @@
       <ForcedIncludeFiles />
     </ClCompile>
   </ItemGroup>
+  <Import Project="..\..\..\..\xport\src\platform\win\net.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
     <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />

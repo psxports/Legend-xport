@@ -54,6 +54,7 @@ void camera_set_focus_motion(uint32 maximum, uint32 divisor, uint32 speed);
 uint32 camera_update(void);
 uint32 camera_reset(void);
 void camera_run_script(void);
+void camera_set_gallery_aim(uint32 slot);
 void camera_update_gallery_aim(void);
 void camera_build_inverse_view(void);
 uint32 camera_set_subject(MESH *mesh);

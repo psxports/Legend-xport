@@ -1,4 +1,5 @@
 #include "camera.h"
+#include "online_game.h"
 #include "hd.h"
 #include "archive.h"
 #include "collision.h"
@@ -482,13 +483,12 @@ void camera_run_script(void)
     }
 }
 
-void camera_update_gallery_aim(void)
+void camera_set_gallery_aim(uint32 slot)
 {
-    FUNCTION_MARKER(0x80022660, "SLES_007.30");
     uint32 i, count = 0, x = 0, y = 0;
     for (i = 0; i < 2; ++i)
     {
-        if (players[i].active)
+        if (players[i].active && (slot >= 2 || slot == i))
         {
             ++count;
             x += gallery.guns[i].x - 192;
@@ -501,6 +501,18 @@ void camera_update_gallery_aim(void)
         game_camera.rot[1] = (uint16)(game_camera.rot[1] - ((sint16)((sint16)x / (sint32)count)) / 4);
         game_camera.rot[0] = (uint16)(game_camera.rot[0] + ((sint16)((sint16)y / (sint32)count)) / 4);
     }
+}
+
+void camera_update_gallery_aim(void)
+{
+    FUNCTION_MARKER(0x80022660, "SLES_007.30");
+    uint32 slot = 2;
+#if USE_NET
+    slot = online_game_slot();
+    if (slot < 2 && !players[slot].active)
+        slot ^= 1;
+#endif
+    camera_set_gallery_aim(slot);
     camera_run_script();
 }
 
@@ -995,6 +1007,20 @@ static uint32 camera_update_targets(void)
     uint32 query_x, query_z, divisor, focus_count, numerator, ground_y, focus_y, i, zone, base_angle, dx, dz;
     uint32 distance, target_angle, angle, width, height, base_x, base_z, result;
     FUNCTION_MARKER(0x800215EC, "SLES_007.30");
+#if USE_NET
+    // use the local fighter for framing, keeping scripted cameras and shared stage bounds
+    uint32 slot = online_game_slot();
+    if (slot < 2)
+    {
+        if (!players[slot].active)
+            slot ^= 1;
+        if (players[slot].active)
+        {
+            camera_clear_targets();
+            camera_add_player_target(&players[slot]);
+        }
+    }
+#endif
     divisor = targets.count;
     if (divisor)
     {

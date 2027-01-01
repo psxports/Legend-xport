@@ -42,7 +42,7 @@ enum
     FIND_ROOM
 };
 
-static const NET_SESSION_CONFIG config = {"legend", "LGRM", "LGPK", "LGLN", 5, 24, 3, 0x4C474E33, 37841, xport_frame, 0, 1};
+static const NET_SESSION_CONFIG config = {"legend", "LGRM", "LGPK", "LGLN", 8, 24, 3, 0x4C474E33, 37841, xport_frame, 0, 1, NET_SESSION_SPARSE};
 static const char *levels[] = {"EASY", "MEDIUM", "HARD"};
 static const char *heroes[] = {"AXEL", "TARA", "KARO"};
 

@@ -19,6 +19,7 @@ enum
     QUEUE = 128
 };
 
+    #define GAME_TICK_LIMIT 0x10000000u
     #define GAME_LOAD 0xFFFFFFF9u
     #define GAME_ACK 0xFFFFFFFAu
     #define GAME_BEGIN 0xFFFFFFFFu
@@ -39,13 +40,15 @@ static struct
     uint32 match, epoch, remote, generation, slot, stage;
     uint32 tick, received, sent, input, head, count, last_input;
     uint32 ping, pong, latency, held, signal;
+    uint64 network_period;
+    uint32 wire_buttons, flush_tick;
     uint64 deadline, next_ping, notice_end, last_seen, signal_end;
     sint32 begun, running, selecting, host, ending, syncing, pause, leave, failed, pending;
     const char *notice;
     ONLINE_STEP steps[QUEUE];
     uint32 request, loading, snapshot, parked, action, characters, migration;
     uint16 commands[QUEUE];
-    uint32 source[QUEUE], applied, acknowledged, submitted;
+    uint32 source[QUEUE], applied, acknowledged, submitted, sent_buttons;
 } game;
 
 static void online_game_notice(const char *text)
@@ -107,6 +110,9 @@ void online_game_receive(uint32 token, uint32 tick, uint32 input, uint32 check)
     if (tick == GAME_PING)
     {
         game.pong = input;
+        // a reliable heartbeat follows all earlier input edges on this link
+        if (game.host && !game.syncing && !game.count && check <= 65535 && !(check & PADstart))
+            game.input = check;
         return;
     }
     if (tick == GAME_PONG)
@@ -145,14 +151,16 @@ void online_game_receive(uint32 token, uint32 tick, uint32 input, uint32 check)
             return;
         if (input > 65535 || (input & PADstart) || tick <= game.last_input || tick > game.tick + QUEUE)
             return;
-        game.last_input = tick;
-        if (game.count < QUEUE)
+        if (game.count == QUEUE)
         {
-            uint32 tail = (game.head + game.count) % QUEUE;
-            game.commands[tail] = (uint16)input;
-            game.source[tail] = tick;
-            ++game.count;
+            online_game_fail("QUEUE FULL");
+            return;
         }
+        game.last_input = tick;
+        uint32 tail = (game.head + game.count) % QUEUE;
+        game.commands[tail] = (uint16)input;
+        game.source[tail] = tick;
+        ++game.count;
         return;
     }
     if (tick == GAME_LOAD)
@@ -186,14 +194,24 @@ void online_game_receive(uint32 token, uint32 tick, uint32 input, uint32 check)
         game.syncing = 0;
         return;
     }
+    // paired ticks inherit the last transmitted buttons and carry two full checks
+    sint32 paired = tick & 1;
+    tick >>= 1;
     if (tick <= game.received || game.syncing || game.loading)
         return;
-    if (tick != game.received + 1 || tick - game.tick > QUEUE)
+    if (tick != game.received + 1 || tick + paired >= GAME_TICK_LIMIT || tick + paired - game.tick > QUEUE)
     {
         online_game_fail("SYNC FAILED");
         return;
     }
-    game.steps[tick % QUEUE] = (ONLINE_STEP){input, check};
+    if (paired)
+    {
+        game.steps[tick % QUEUE] = (ONLINE_STEP){game.wire_buttons, input};
+        ++tick;
+    }
+    else
+        game.wire_buttons = input;
+    game.steps[tick % QUEUE] = (ONLINE_STEP){game.wire_buttons, check};
     game.received = tick;
 }
 
@@ -232,9 +250,10 @@ static void online_game_link(void)
         game.host = owner;
         game.syncing = 1;
         game.pending = 0;
-        game.applied = game.acknowledged = game.submitted = 0;
+        game.applied = game.acknowledged = game.submitted = game.sent_buttons = 0;
         game.head = game.count = game.input = game.last_input = 0;
-        game.sent = game.received = game.tick;
+        game.sent = game.received = game.flush_tick = game.tick;
+        game.wire_buttons = 0;
         game.last_seen = xport_frame();
         game.next_ping = 0;
         if (owner && game.running)
@@ -245,9 +264,10 @@ static void online_game_link(void)
 static void online_game_clear_inputs(void)
 {
     game.head = game.count = game.last_input = game.input = 0;
-    game.applied = game.acknowledged = game.submitted = 0;
+    game.applied = game.acknowledged = game.submitted = game.sent_buttons = 0;
     game.held = game.signal = game.pause = game.ending = 0;
-    game.sent = game.received = game.tick;
+    game.sent = game.received = game.flush_tick = game.tick;
+    game.wire_buttons = 0;
     memset(game.steps, 0, sizeof(game.steps));
     memset(game.commands, 0, sizeof(game.commands));
     memset(pads, 0, sizeof(pads));
@@ -381,12 +401,31 @@ static void online_game_service(void)
                 return;
             game.pending = 0;
         }
-        for (uint32 n = 0; !game.syncing && game.sent < game.tick && n < 64; ++n)
+        // input edges flush the ordered prefix without moving the periodic deadline
+        uint64 period = xport_timer_get() / 100000;
+        if (!game.action || period != game.network_period)
         {
-            const ONLINE_STEP *s = &game.steps[(game.sent + 1) % QUEUE];
-            if (!online_game_send(game.sent + 1, s->buttons, s->check))
-                break;
-            ++game.sent;
+            game.network_period = period;
+            game.flush_tick = game.tick;
+        }
+        for (uint32 n = 0; !game.syncing && game.sent < game.flush_tick && n < 64; ++n)
+        {
+            uint32 tick = game.sent + 1;
+            const ONLINE_STEP *first = &game.steps[tick % QUEUE];
+            const ONLINE_STEP *second = &game.steps[(tick + 1) % QUEUE];
+            if (tick < game.flush_tick && first->buttons == game.wire_buttons && second->buttons == game.wire_buttons)
+            {
+                if (!online_game_send((tick << 1) | 1, first->check, second->check))
+                    break;
+                game.sent += 2;
+            }
+            else
+            {
+                if (!online_game_send(tick << 1, first->buttons, first->check))
+                    break;
+                game.wire_buttons = first->buttons;
+                ++game.sent;
+            }
         }
     }
     else if (game.syncing && xport_frame() >= game.next_ping)
@@ -400,7 +439,7 @@ static void online_game_service(void)
     if (!game.syncing && xport_frame() >= game.next_ping)
     {
         game.ping = (uint32)(xport_timer_get() / 1000);
-        if (online_game_send(GAME_PING, game.ping, 0))
+        if (online_game_send(GAME_PING, game.ping, game.sent_buttons))
             game.next_ping = xport_frame() + 2 * FIELD_RATE;
     }
 }
@@ -475,6 +514,8 @@ sint32 online_game_loading(void)
 void online_game_action(sint32 active)
 {
     game.action = active;
+    if (!active && game.running)
+        online_game_service();
 }
 
 static uint16 online_game_input(uint16 buttons)
@@ -532,14 +573,6 @@ void online_exchange(void)
         return;
     }
     uint16 local = game.loading ? 0 : online_game_input(pads[0].buttons);
-    if (!game.host && !game.leave && !game.failed && !game.syncing && !game.loading)
-    {
-        if (online_game_send(game.tick + 1, local, 0))
-        {
-            game.submitted = game.tick + 1;
-            game.commands[game.submitted % QUEUE] = local;
-        }
-    }
     uint64 end = xport_frame() + 105 * FIELD_RATE;
     uint32 next = game.tick + 1;
     while (!game.failed && !game.leave)
@@ -562,6 +595,24 @@ void online_exchange(void)
             xport_poll();
             online_wait();
             continue;
+        }
+        if (!game.host && !game.syncing && !game.failed && !game.loading)
+        {
+            // preserve every edge, including release, while the host repeats held buttons
+            if (local != game.sent_buttons)
+            {
+                if (!online_game_send(next, local, 0))
+                {
+                    if (xport_frame() >= end)
+                        online_game_fail("CONNECTION LOST");
+                    xport_poll();
+                    online_wait();
+                    continue;
+                }
+                game.submitted = next;
+                game.sent_buttons = local;
+            }
+            game.commands[next % QUEUE] = local;
         }
         if (game.host || game.received >= next)
             break;
@@ -589,7 +640,7 @@ void online_exchange(void)
     }
     if (game.host && !game.failed && !game.leave)
     {
-        if (!game.syncing && game.tick - game.sent >= QUEUE)
+        if (next >= GAME_TICK_LIMIT || (!game.syncing && game.tick - game.sent >= QUEUE))
             online_game_fail("QUEUE FULL");
         else
         {
@@ -600,11 +651,13 @@ void online_exchange(void)
                 game.head = (game.head + 1) % QUEUE;
                 --game.count;
             }
-            else if (!game.remote || next > game.last_input + 5)
+            else if (!game.remote || game.syncing || xport_frame() > game.last_seen + 4 * FIELD_RATE)
                 game.input = 0;
             if (game.selecting && !game.remote)
                 local = PADRup;
             uint32 pair = game.slot ? ((uint32)local << 16) | game.input : local | (game.input << 16);
+            if (pair != game.wire_buttons || game.applied)
+                game.flush_tick = next;
             game.steps[next % QUEUE] = (ONLINE_STEP){pair, online_game_check()};
         }
     }
@@ -641,14 +694,16 @@ void online_game_predict(const MESH *mesh, float *position)
     const PLAYER *p = &players[game.slot];
     if (!p->active || !p->skeleton || p->skeleton->root != mesh || p->action > 2 || !p->fall.landed || p->slide_speed)
         return;
-    uint32 pending = game.submitted - game.acknowledged;
+    if (game.acknowledged >= game.submitted)
+        return;
+    uint32 pending = game.tick - game.submitted + 1;
     if (pending > 3)
         pending = 3;
     float angle = (p->heading & 4095) * (6.28318530718f / 4096.0f);
     float right = sinf(angle), forward = cosf(angle);
     for (uint32 i = 0; i < pending; ++i)
     {
-        uint16 keys = game.commands[(game.submitted - i) % QUEUE];
+        uint16 keys = game.commands[(game.tick - i) % QUEUE];
         sint32 x = !!(keys & PADLright) - !!(keys & PADLleft);
         sint32 z = !!(keys & PADLdown) - !!(keys & PADLup);
         float speed = x && z ? 42.0f : 60.0f;
